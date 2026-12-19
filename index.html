@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#16131a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Chamiibo">
+  <title>Chamiibo</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="styles.css">
+  <script src="core.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <h1>Chamiibo</h1>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="library" aria-selected="true">Library</button>
+      <button role="tab" data-tab="catalog">Catalog</button>
+      <button role="tab" data-tab="settings">Settings</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="library" class="panel">
+      <div class="bar">
+        <input id="lib-search" type="search" placeholder="Search your amiibo">
+        <label class="btn primary">Import .bin<input id="import" type="file" accept=".bin,application/octet-stream" multiple hidden></label>
+      </div>
+      <p id="lib-empty" class="empty" hidden>No amiibo yet. Import the <b>.bin</b> dumps you made with TagMo or the Chameleon Ultra.</p>
+      <div id="lib-grid" class="grid"></div>
+    </section>
+
+    <section id="catalog" class="panel" hidden>
+      <div class="bar">
+        <input id="cat-search" type="search" placeholder="Search all amiibo">
+        <select id="cat-series"><option value="">All series</option></select>
+      </div>
+      <p id="cat-status" class="empty">Loading catalog…</p>
+      <div id="cat-grid" class="grid"></div>
+    </section>
+
+    <section id="settings" class="panel" hidden>
+      <div class="card">
+        <h2>Amiibo keys</h2>
+        <p>Optional. With your own <code>key_retail.bin</code> the app checks every dump is intact. The keys stay on this device and are never uploaded.</p>
+        <p id="keys-status" class="muted"></p>
+        <div class="row">
+          <label class="btn">Load key file<input id="keys-file" type="file" hidden></label>
+          <button id="keys-forget" class="btn ghost">Forget keys</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Chameleon Ultra plugin</h2>
+        <p>Amiibo get to the Chameleon through the <b>Chamiibo Ultra</b> plugin inside the Chameleon Ultra GUI app (iPhone, Android, Mac).</p>
+        <ol>
+          <li>Download the plugin file below.</li>
+          <li>In Chameleon Ultra GUI: <b>Plugins → upload icon</b>, pick the file.</li>
+          <li>Here, open an amiibo and tap <b>Send to Chameleon</b>; then run the plugin and paste.</li>
+        </ol>
+        <a class="btn" href="plugin/chamiibo-ultra.plugin.json" download>Download plugin</a>
+      </div>
+      <div class="card">
+        <h2>Backup</h2>
+        <p>Your library lives only in this browser. Export a backup now and then.</p>
+        <div class="row">
+          <button id="backup-export" class="btn">Export backup</button>
+          <label class="btn ghost">Restore backup<input id="backup-import" type="file" accept=".json,application/json" hidden></label>
+        </div>
+        <p id="storage-status" class="muted"></p>
+      </div>
+      <p class="muted small">Amiibo data and images: <a href="https://github.com/N3evin/AmiiboAPI" target="_blank" rel="noopener">AmiiboAPI</a>. Not affiliated with Nintendo. Use only with amiibo you own.</p>
+    </section>
+  </main>
+
+  <dialog id="sheet">
+    <form method="dialog" class="sheet">
+      <button class="close" value="close" aria-label="Close">×</button>
+      <img id="sh-img" alt="">
+      <h2 id="sh-name"></h2>
+      <p id="sh-meta" class="muted"></p>
+      <p id="sh-badges"></p>
+      <button id="sh-send" class="btn primary wide" value="">Send to Chameleon</button>
+      <div id="sh-steps" class="steps" hidden>
+        <p><b>Copied.</b> Now in Chameleon Ultra GUI:</p>
+        <ol><li>Plugins → <b>Chamiibo Ultra</b></li><li><b>Load amiibo into a slot</b> or <b>Write amiibo to a blank card</b></li><li>Pick <b>Paste from the Chamiibo web app</b> and paste</li></ol>
+      </div>
+      <div class="row">
+        <button id="sh-download" class="btn" value="">Download .bin</button>
+        <button id="sh-rename" class="btn ghost" value="">Rename</button>
+        <button id="sh-delete" class="btn danger" value="">Delete</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="toast" role="status"></div>
+</body>
+</html>
