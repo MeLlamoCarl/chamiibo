@@ -156,6 +156,7 @@
     const k = await keys();
     $("#keys-status").textContent = k ? "Keys loaded on this device." : "No keys loaded.";
     $("#keys-forget").hidden = !k;
+    $("#keys-copy").hidden = !k;
   }
   async function onKeys(file) {
     try {
@@ -211,6 +212,10 @@
     if (confirm(`Delete ${current.name} from this device?`)) { await del(current.id); $("#sheet").close(); renderLibrary(); renderCatalog(); }
   });
   $("#keys-file").addEventListener("change", (e) => { if (e.target.files[0]) onKeys(e.target.files[0]); e.target.value = ""; });
+  $("#keys-copy").addEventListener("click", async () => {
+    const raw = await kvGet("keys"); if (!raw) return;
+    toast((await copy("CHAMIIBOKEYS1|" + C.b64(new Uint8Array(raw)))) ? "Keys copied: paste them in Chamiibo Ultra → Set up amiibo keys" : "Could not copy");
+  });
   $("#keys-forget").addEventListener("click", async () => { await kvSet("keys", undefined); renderKeys(); toast("Keys removed"); });
   $("#backup-export").addEventListener("click", exportBackup);
   $("#backup-import").addEventListener("change", (e) => { if (e.target.files[0]) importBackup(e.target.files[0]); e.target.value = ""; });

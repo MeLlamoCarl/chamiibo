@@ -61,7 +61,7 @@
           <li>In the app open <b>Plugins</b> (puzzle icon) and tap the <b>storefront</b> icon at the top to open the <b>Marketplace</b>.</li>
           <li>Tap the <b>gear</b> (repositories), paste the address and add it.</li>
           <li>Find <b>Chamiibo Ultra</b> in the list and tap <b>Install</b>. New versions appear there as <b>Update</b>.</li>
-          <li>Back in <b>Plugins</b>, tap <b>Chamiibo Ultra</b> → <b>Set up amiibo keys</b> only if you want to write blank cards.</li>
+          <li>To write blank cards: load your keys in <b>Amiibo keys</b> above, tap <b>Copy keys for the plugin</b>, then in <b>Plugins</b> run <b>Chamiibo Ultra</b> → <b>Set up amiibo keys</b> and paste.</li>
         </ol>
         <p class="muted small">Then: open an amiibo here, tap <b>Send to Chameleon</b>, run the plugin, choose <b>Paste from the Chamiibo web app</b> and paste.</p>
         <p class="small">No marketplace? <a href="plugin/chamiibo-ultra.plugin.json" download>Download the plugin file</a> and import it with the upload icon in Plugins.</p>
@@ -69,9 +69,11 @@
       <div class="card">
         <h2>Amiibo keys</h2>
         <p>Optional. With your own <code>key_retail.bin</code> the app checks every dump is intact. The keys stay on this device and are never uploaded.</p>
+        <p class="small">To <b>write blank cards</b>, the plugin needs its own copy: tap <b>Copy keys for the plugin</b>, then in the app run Chamiibo Ultra → <b>Set up amiibo keys</b> and paste. Once per phone.</p>
         <p id="keys-status" class="muted"></p>
         <div class="row">
           <label class="btn">Load key file<input id="keys-file" type="file" hidden></label>
+          <button id="keys-copy" class="btn primary" type="button">Copy keys for the plugin</button>
           <button id="keys-forget" class="btn ghost">Forget keys</button>
         </div>
       </div>
