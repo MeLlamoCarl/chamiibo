@@ -1,0 +1,8 @@
+{
+  "format": "chameleon-ultra-gui-marketplace",
+  "version": 1,
+  "name": "Chamiibo",
+  "plugins": [
+    {"id": "chamiibo-ultra", "path": "plugin/chamiibo-ultra.plugin.json", "version": "0.2.0", "author": "MeLlamoCarl"}
+  ]
+}

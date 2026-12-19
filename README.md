@@ -13,6 +13,11 @@ A small web app to keep your amiibo backups on your phone and send them to a
   of [Chameleon Ultra GUI](https://github.com/GameTec-live/ChameleonUltraGUI). The plugin
   loads the amiibo into an emulator slot or writes it to a blank NTAG215 card.
 
+## Install the plugin
+
+Chameleon Ultra GUI → **Plugins → Marketplace** → settings → add
+`https://github.com/MeLlamoCarl/chamiibo`, then install **Chamiibo Ultra**.
+
 ## Privacy
 
 Everything stays in your browser (IndexedDB). No dumps or keys are uploaded anywhere,
