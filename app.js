@@ -215,6 +215,13 @@
   $("#backup-export").addEventListener("click", exportBackup);
   $("#backup-import").addEventListener("change", (e) => { if (e.target.files[0]) importBackup(e.target.files[0]); e.target.value = ""; });
 
+  const MKT = "https://github.com/MeLlamoCarl/chamiibo";
+  function showTab(name) { document.querySelector(`.tabs button[data-tab="${name}"]`).click(); }
+  $("#mkt-copy").addEventListener("click", async () => toast((await copy(MKT)) ? "Address copied" : MKT));
+  $("#setup-go").addEventListener("click", () => { showTab("settings"); $("#setup").scrollIntoView({ behavior: "smooth" }); });
+  $("#setup-hide").addEventListener("click", () => { localStorage.setItem("chamiibo.setupDone", "1"); $("#setup-banner").hidden = true; });
+  $("#setup-banner").hidden = localStorage.getItem("chamiibo.setupDone") === "1";
+
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
   renderLibrary(); renderKeys(); renderStorage(); loadCatalog();
   window.__chamiibo = { addDump, all, renderLibrary }; // test hook

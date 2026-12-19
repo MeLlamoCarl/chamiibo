@@ -31,6 +31,11 @@
         <input id="lib-search" type="search" placeholder="Search your amiibo">
         <label class="btn primary">Import .bin<input id="import" type="file" accept=".bin,application/octet-stream" multiple hidden></label>
       </div>
+      <div id="setup-banner" class="banner" hidden>
+        <span>First time? Add the plugin to the Chameleon Ultra app.</span>
+        <button id="setup-go" class="btn primary" type="button">Show me</button>
+        <button id="setup-hide" class="btn ghost" type="button" aria-label="Dismiss">×</button>
+      </div>
       <p id="lib-empty" class="empty" hidden>No amiibo yet. Import the <b>.bin</b> dumps you made with TagMo or the Chameleon Ultra.</p>
       <div id="lib-grid" class="grid"></div>
     </section>
@@ -45,6 +50,22 @@
     </section>
 
     <section id="settings" class="panel" hidden>
+      <div class="card" id="setup">
+        <h2>Set up the Chameleon Ultra app</h2>
+        <p>Amiibo reach your Chameleon through the free <b>Chamiibo Ultra</b> plugin, which runs inside the <a href="https://github.com/GameTec-live/ChameleonUltraGUI#installation" target="_blank" rel="noopener">Chameleon Ultra GUI</a> app (iPhone, Android, Mac). One time only:</p>
+        <ol class="guide">
+          <li>Install <b>Chameleon Ultra GUI</b> and connect your Chameleon (Bluetooth or USB).</li>
+          <li>Copy the plugin address:
+            <div class="row"><code id="mkt-url">https://github.com/MeLlamoCarl/chamiibo</code><button id="mkt-copy" class="btn primary" type="button">Copy</button></div>
+          </li>
+          <li>In the app open <b>Plugins</b> (puzzle icon) and tap the <b>storefront</b> icon at the top to open the <b>Marketplace</b>.</li>
+          <li>Tap the <b>gear</b> (repositories), paste the address and add it.</li>
+          <li>Find <b>Chamiibo Ultra</b> in the list and tap <b>Install</b>. New versions appear there as <b>Update</b>.</li>
+          <li>Back in <b>Plugins</b>, tap <b>Chamiibo Ultra</b> → <b>Set up amiibo keys</b> only if you want to write blank cards.</li>
+        </ol>
+        <p class="muted small">Then: open an amiibo here, tap <b>Send to Chameleon</b>, run the plugin, choose <b>Paste from the Chamiibo web app</b> and paste.</p>
+        <p class="small">No marketplace? <a href="plugin/chamiibo-ultra.plugin.json" download>Download the plugin file</a> and import it with the upload icon in Plugins.</p>
+      </div>
       <div class="card">
         <h2>Amiibo keys</h2>
         <p>Optional. With your own <code>key_retail.bin</code> the app checks every dump is intact. The keys stay on this device and are never uploaded.</p>
@@ -53,16 +74,6 @@
           <label class="btn">Load key file<input id="keys-file" type="file" hidden></label>
           <button id="keys-forget" class="btn ghost">Forget keys</button>
         </div>
-      </div>
-      <div class="card">
-        <h2>Chameleon Ultra plugin</h2>
-        <p>Amiibo get to the Chameleon through the <b>Chamiibo Ultra</b> plugin inside the Chameleon Ultra GUI app (iPhone, Android, Mac).</p>
-        <ol>
-          <li>In Chameleon Ultra GUI open <b>Plugins → Marketplace</b> (storefront icon) → settings, and add <code>https://github.com/MeLlamoCarl/chamiibo</code>.</li>
-          <li>Install <b>Chamiibo Ultra</b>. Updates show up there too. (Or download the file below and import it.)</li>
-          <li>Here, open an amiibo and tap <b>Send to Chameleon</b>; then run the plugin and paste.</li>
-        </ol>
-        <a class="btn" href="plugin/chamiibo-ultra.plugin.json" download>Download plugin</a>
       </div>
       <div class="card">
         <h2>Backup</h2>
