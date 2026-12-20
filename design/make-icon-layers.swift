@@ -6,8 +6,13 @@
 import AppKit
 
 let root = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "design"
+// "waves" (default): six concentric arcs from the chameleon's corner.
+// "dashes": six short radial dashes, three per side, like the amiibo logo.
+let variant = CommandLine.arguments.count > 2 ? CommandLine.arguments[2] : "waves"
 let S = 1024
-let assets = "\(root)/Chamiibo.icon/Assets"
+let iconName = variant == "dashes" ? "Chamiibo Dashes" : "Chamiibo"
+let suffix = variant == "dashes" ? "-dashes" : ""
+let assets = "\(root)/\(iconName).icon/Assets"
 try? FileManager.default.createDirectory(atPath: assets, withIntermediateDirectories: true)
 
 func rgb(_ h: UInt32) -> CGColor {
@@ -78,7 +83,16 @@ let firstR = max(bodySize.width, bodySize.height) + 34
 let outerR = firstR + 5 * (waveWidth + waveGap) + waveWidth / 2
 let groupOrigin = CGPoint(x: (CGFloat(S) - outerR) / 2, y: (CGFloat(S) - outerR) / 2) // top-left of group
 let corner = CGPoint(x: groupOrigin.x, y: groupOrigin.y + outerR) // waves center = body corner
-let target = CGRect(x: corner.x, y: corner.y - bodySize.height, width: bodySize.width, height: bodySize.height)
+let wavesTarget = CGRect(x: corner.x, y: corner.y - bodySize.height, width: bodySize.width, height: bodySize.height)
+// Dashes variant: chameleon centered, a bit larger.
+let dashScale: CGFloat = 0.66
+let dashBody = CGSize(width: bw * dashScale, height: bh * dashScale)
+let dashesTarget = CGRect(x: (CGFloat(S) - dashBody.width) / 2, y: (CGFloat(S) - dashBody.height) / 2,
+                          width: dashBody.width, height: dashBody.height)
+let target = variant == "dashes" ? dashesTarget : wavesTarget
+// Colors sampled from the amiibo logo dashes, top to bottom.
+let leftDashes: [UInt32] = [0xED2226, 0xB7CE00, 0x00B8EF]
+let rightDashes: [UInt32] = [0x009677, 0xF8B700, 0xD4288F]
 
 func flip(_ c: CGContext) { c.translateBy(x: 0, y: CGFloat(S)); c.scaleBy(x: 1, y: -1) }
 
@@ -105,6 +119,28 @@ func drawWaves(_ c: CGContext, center: CGPoint, k: CGFloat = 1) {
   c.restoreGState()
 }
 
+func drawDashes(_ c: CGContext) {
+  c.saveGState(); flip(c)
+  let center = CGPoint(x: CGFloat(S) / 2, y: CGFloat(S) / 2)
+  let r1: CGFloat = 338, r2: CGFloat = 412, span: CGFloat = 0.2 // radians per dash
+  let angles: [CGFloat] = [-0.58, 0, 0.58] // top, middle, bottom (y grows downward)
+  for side in [CGFloat.pi, 0] {
+    let colors = side == 0 ? rightDashes : leftDashes
+    for (i, a0) in angles.enumerated() {
+      let mid = side == 0 ? a0 : .pi - a0
+      let path = CGMutablePath()
+      path.addArc(center: center, radius: r2, startAngle: mid - span / 2, endAngle: mid + span / 2, clockwise: false)
+      path.addArc(center: center, radius: r1, startAngle: mid + span / 2 * (r2 / r1) * 0.92, endAngle: mid - span / 2 * (r2 / r1) * 0.92, clockwise: true)
+      path.closeSubpath()
+      c.addPath(path); c.setFillColor(rgb(colors[i]))
+      c.setLineJoin(.round); c.setLineWidth(14); c.setStrokeColor(rgb(colors[i]))
+      c.drawPath(using: .fillStroke)
+    }
+  }
+  c.restoreGState()
+}
+func drawMarks(_ c: CGContext) { if variant == "dashes" { drawDashes(c) } else { drawWaves(c, center: corner) } }
+
 func drawBackground(_ c: CGContext, dark: Bool = false) {
   let colors = dark ? [nightTop, nightBottom] : [sage, sageDark]
   let g = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB)!, colors: colors as CFArray, locations: [0, 1])!
@@ -113,20 +149,20 @@ func drawBackground(_ c: CGContext, dark: Bool = false) {
 
 // Icon Composer layers
 var c = context(); drawBackground(c); save(c, "\(assets)/1 Background.png")
-c = context(); drawWaves(c, center: corner); save(c, "\(assets)/2 Waves.png")
+c = context(); drawMarks(c); save(c, "\(assets)/2 Waves.png")
 c = context(); drawBody(c, in: target); save(c, "\(assets)/3 Chameleon.png")
 c = context(); drawBackground(c, dark: true); save(c, "\(assets)/1 Background Dark.png")
 c = context(); drawBody(c, in: target, dark: true); save(c, "\(assets)/3 Chameleon Dark.png")
-c = context(); drawBackground(c, dark: true); drawWaves(c, center: corner); drawBody(c, in: target, dark: true)
-save(c, "\(root)/flat-dark-1024.png")
+c = context(); drawBackground(c, dark: true); drawMarks(c); drawBody(c, in: target, dark: true)
+save(c, "\(root)/flat\(suffix)-dark-1024.png")
 
 // Flat full-bleed composite (apple-touch-icon, favicons): the OS adds its own mask.
-c = context(); drawBackground(c); drawWaves(c, center: corner); drawBody(c, in: target)
-save(c, "\(root)/flat-1024.png")
+c = context(); drawBackground(c); drawMarks(c); drawBody(c, in: target)
+save(c, "\(root)/flat\(suffix)-1024.png")
 
 // Android maskable: same art shrunk into the 80% safe zone.
 c = context(); drawBackground(c)
 c.saveGState(); c.translateBy(x: 102.4, y: 102.4); c.scaleBy(x: 0.8, y: 0.8)
-drawWaves(c, center: corner); drawBody(c, in: target); c.restoreGState()
-save(c, "\(root)/maskable-1024.png")
+drawMarks(c); drawBody(c, in: target); c.restoreGState()
+save(c, "\(root)/maskable\(suffix)-1024.png")
 print("body bbox \(minX),\(minY) \(Int(bw))x\(Int(bh)); layers in \(assets)")
