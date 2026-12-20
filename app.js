@@ -2,7 +2,7 @@
    hand-off to the Chamiibo Ultra plugin by copy/paste. Nothing leaves the device. */
 (function () {
   "use strict";
-  const VERSION = "chamiibo-v20"; // keep equal to sw.js VERSION
+  const VERSION = "chamiibo-v21"; // keep equal to sw.js VERSION
   const C = window.ChamiiboCore;
   const API = "https://www.amiiboapi.org/api/amiibo/";
   const $ = (s) => document.querySelector(s);
@@ -343,6 +343,32 @@
   });
   $("#keys-forget").addEventListener("click", async () => { await kvSet("keys", undefined); renderKeys(); toast("Keys removed"); });
   $("#backup-export").addEventListener("click", exportBackup);
+  // Keep one dump per amiibo model: verified first, then the most recent.
+  function duplicatesToDelete() {
+    const groups = new Map();
+    for (const d of lib) { const g = groups.get(d.model); g ? g.push(d) : groups.set(d.model, [d]); }
+    const extra = [];
+    for (const g of groups.values()) {
+      g.sort((x, y) => (y.verified ? 1 : 0) - (x.verified ? 1 : 0) || (y.added || 0) - (x.added || 0));
+      extra.push(...g.slice(1).map((d) => d.id));
+    }
+    return extra;
+  }
+  function renderDedupe() {
+    const n = duplicatesToDelete().length;
+    $("#dedupe").disabled = n === 0;
+    $("#dedupe-info").textContent = n ? `${n} extra dump(s) of amiibo you already have. Keeps one per amiibo (verified first, then newest). Export a backup first.` : "No duplicate dumps.";
+  }
+  $("#dedupe").addEventListener("click", async () => {
+    await renderLibrary();
+    const extra = duplicatesToDelete();
+    if (!extra.length) return renderDedupe();
+    if (!confirm(`Delete ${extra.length} duplicate dump(s)? One dump per amiibo is kept. This cannot be undone.`)) return;
+    for (const id of extra) await del(id);
+    await renderLibrary(); renderStorage(); renderDedupe();
+    toast(`${extra.length} duplicate dump(s) deleted`);
+  });
+  document.querySelector('.tabs button[data-tab="settings"]').addEventListener("click", async () => { await renderLibrary(); renderDedupe(); });
   $("#backup-import").addEventListener("change", (e) => { if (e.target.files[0]) importBackup(e.target.files[0]); e.target.value = ""; });
 
   const MKT = "https://github.com/MeLlamoCarl/chamiibo";
