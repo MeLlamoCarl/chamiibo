@@ -69,7 +69,9 @@
     $("#cat-status").textContent = `${items.length} amiibo` + (owned.size ? ` · ${owned.size} in your library` : "");
     $("#cat-grid").innerHTML = items.slice(0, 300).map((a) => {
       const m = a.head + a.tail, has = owned.has(m);
-      return `<div class="tile ${has ? "owned" : "dim"}"><img loading="lazy" src="${esc(a.image)}" alt=""><div class="name">${esc(a.name)}</div><div class="sub">${esc(a.amiiboSeries)}</div></div>`;
+      const tag = has ? "button type=\"button\"" : "div";
+      const end = has ? "button" : "div";
+      return `<${tag} class="tile ${has ? "owned" : "dim"}" ${has ? `data-model="${esc(m)}"` : ""}><div class="art"><img loading="lazy" src="${esc(a.image)}" alt=""></div><div class="name">${esc(a.name)}</div><div class="sub">${esc(a.amiiboSeries)}</div></${end}>`;
     }).join("") + (items.length > 300 ? `<p class="empty">Showing 300 of ${items.length}. Refine the search.</p>` : "");
   }
 
@@ -83,7 +85,7 @@
     $("#lib-empty").hidden = lib.length > 0;
     $("#lib-grid").innerHTML = items.map((a) => {
       const i = info(a.model);
-      return `<button class="tile" data-id="${esc(a.id)}"><img loading="lazy" src="${esc(i?.image || imgUrl(a.model))}" alt="" onerror="this.outerHTML='<div class=ph>?</div>'"><div class="name">${esc(a.name)}</div><div class="sub">${esc(i?.amiiboSeries || "Unknown amiibo")}</div></button>`;
+      return `<button type="button" class="tile" data-id="${esc(a.id)}"><div class="art"><img loading="lazy" src="${esc(i?.image || imgUrl(a.model))}" alt="" onerror="this.outerHTML='<div class=ph>?</div>'"></div><div class="name">${esc(a.name)}</div><div class="sub">${esc(i?.amiiboSeries || "Unknown amiibo")}</div></button>`;
     }).join("");
   }
 
@@ -201,6 +203,12 @@
   $("#cat-search").addEventListener("input", renderCatalog);
   $("#cat-series").addEventListener("change", renderCatalog);
   $("#lib-grid").addEventListener("click", (e) => { const t = e.target.closest(".tile"); if (t) openSheet(t.dataset.id); });
+  $("#cat-grid").addEventListener("click", (e) => {
+    const t = e.target.closest(".tile.owned");
+    if (!t) return;
+    const match = lib.find((a) => a.model === t.dataset.model);
+    if (match) openSheet(match.id);
+  });
   $("#sh-send").addEventListener("click", send);
   $("#sh-download").addEventListener("click", (e) => { e.preventDefault(); download(`${current.name}.bin`, C.unb64(current.dump)); });
   $("#sh-rename").addEventListener("click", async (e) => {
