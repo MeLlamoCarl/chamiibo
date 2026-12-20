@@ -548,3 +548,4 @@ dialog::backdrop {
   * { transition: none !important; }
 }
 .version { text-align: center; color: var(--muted); font-size: 12px; margin: 24px 0 8px; }
+.dup { font-size: 12px; font-weight: 700; color: var(--muted); }

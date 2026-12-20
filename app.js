@@ -2,7 +2,7 @@
    hand-off to the Chamiibo Ultra plugin by copy/paste. Nothing leaves the device. */
 (function () {
   "use strict";
-  const VERSION = "chamiibo-v18"; // keep equal to sw.js VERSION
+  const VERSION = "chamiibo-v19"; // keep equal to sw.js VERSION
   const C = window.ChamiiboCore;
   const API = "https://www.amiiboapi.org/api/amiibo/";
   const $ = (s) => document.querySelector(s);
@@ -133,7 +133,13 @@
     const active = ["#lib-series", "#lib-game", "#lib-type", "#lib-collection"].filter((id) => $(id).value).length + (sort !== "name-asc" ? 1 : 0);
     updateFilterBadge("lib", active);
     // One entry per saved dump, plus every catalog amiibo you do not have yet.
-    const entries = lib.map((a) => ({ a, i: info(a.model) || {} }));
+    // Several dumps of the same amiibo (different UIDs) show as one tile with a count.
+    const byModel = new Map();
+    for (const d of lib) { const g = byModel.get(d.model); g ? g.push(d) : byModel.set(d.model, [d]); }
+    const entries = [...byModel.values()].map((g) => {
+      g.sort((x, y) => (y.verified ? 1 : 0) - (x.verified ? 1 : 0) || (y.added || 0) - (x.added || 0));
+      return { a: g[0], n: g.length, i: info(g[0].model) || {} };
+    });
     if (catalog) for (const [m, i] of catalog) if (!owned.has(m)) entries.push({ a: null, i, m });
     const coll = (e) => (e.a ? ["owned", e.a.verified ? "verified" : "unverified"] : ["missing"]);
     const items = facetRender(entries, [
@@ -146,11 +152,11 @@
     const nm = (e) => e.a?.name || e.i.name || "";
     sortItems(items, sort, nm, (e) => releaseDate(e.i.release), (e) => e.a?.added || 0);
     $("#lib-status").textContent = catalog || lib.length
-      ? `${items.length} amiibo · ${lib.length} in your library`
+      ? `${items.length} amiibo · ${byModel.size} in your library` + (lib.length > byModel.size ? ` (${lib.length} dumps)` : "")
       : "Loading catalog…";
     $("#lib-empty").hidden = lib.length > 0;
     $("#lib-grid").innerHTML = items.slice(0, 300).map((e) => {
-      if (e.a) return `<button type="button" class="tile owned" data-id="${esc(e.a.id)}"><div class="art"><img loading="lazy" src="${esc(e.i.image || imgUrl(e.a.model))}" alt="" onerror="this.outerHTML='<div class=ph>?</div>'"></div><div class="name">${esc(e.a.name)}</div><div class="sub">${esc(e.i.amiiboSeries || "Unknown amiibo")}</div></button>`;
+      if (e.a) return `<button type="button" class="tile owned" data-id="${esc(e.a.id)}"><div class="art"><img loading="lazy" src="${esc(e.i.image || imgUrl(e.a.model))}" alt="" onerror="this.outerHTML='<div class=ph>?</div>'"></div><div class="name">${esc(e.a.name)}${e.n > 1 ? ` <span class="dup">×${e.n}</span>` : ""}</div><div class="sub">${esc(e.i.amiiboSeries || "Unknown amiibo")}</div></button>`;
       return `<div class="tile dim"><div class="art"><img loading="lazy" src="${esc(e.i.image)}" alt=""></div><div class="name">${esc(e.i.name)}</div><div class="sub">${esc(e.i.amiiboSeries)}</div></div>`;
     }).join("") + (items.length > 300 ? `<p class="empty">Showing 300 of ${items.length}. Refine the search or filters.</p>`
       : items.length ? "" : `<p class="empty">No amiibo match these filters.</p>`);
