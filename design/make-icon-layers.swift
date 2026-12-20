@@ -14,6 +14,8 @@ func rgb(_ h: UInt32) -> CGColor {
   CGColor(srgbRed: CGFloat((h >> 16) & 255) / 255, green: CGFloat((h >> 8) & 255) / 255, blue: CGFloat(h & 255) / 255, alpha: 1)
 }
 let green = rgb(0x3F5A43), sage = rgb(0xCDD3BC), sageDark = rgb(0xAEB89A)
+// Dark appearance: deep green background, light sage chameleon.
+let nightTop = rgb(0x26332A), nightBottom = rgb(0x141B16), bodyLight = rgb(0xD6DEC4)
 // Six wave colors in the spirit of the amiibo "a" (own values, not traced).
 let waves: [UInt32] = [0xE8383D, 0xF59A23, 0xF7D417, 0x3DB54A, 0x2E86DE, 0x8E44AD]
 
@@ -52,14 +54,19 @@ for (i, b) in boxes.enumerated() where b.0 >= bb.0 && b.1 >= bb.1 && b.2 <= bb.2
 var keep = [Bool](repeating: false, count: S * S)
 for i in 0..<(S * S) where label[i] >= 0 && keepIds.contains(label[i]) { keep[i] = true }
 var minX = S, minY = S, maxX = 0, maxY = 0
-let body = context(); let bp = body.data!.bindMemory(to: UInt8.self, capacity: S * S * 4)
+func bodyImage(_ color: CGColor) -> CGImage {
+  let body = context(); let bp = body.data!.bindMemory(to: UInt8.self, capacity: S * S * 4)
+  let c = color.components!
+  for y in 0..<S { for x in 0..<S where keep[y * S + x] {
+    let a = alpha(x, y), i = ((S - 1 - y) * S + x) * 4
+    bp[i] = UInt8(c[0] * CGFloat(a)); bp[i + 1] = UInt8(c[1] * CGFloat(a)); bp[i + 2] = UInt8(c[2] * CGFloat(a)); bp[i + 3] = a
+  } }
+  return body.makeImage()!
+}
 for y in 0..<S { for x in 0..<S where keep[y * S + x] {
-  let a = alpha(x, y), i = ((S - 1 - y) * S + x) * 4
-  let c = green.components!
-  bp[i] = UInt8(c[0] * CGFloat(a)); bp[i + 1] = UInt8(c[1] * CGFloat(a)); bp[i + 2] = UInt8(c[2] * CGFloat(a)); bp[i + 3] = a
   minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
 } }
-let bodyImg = body.makeImage()!
+let bodyImg = bodyImage(green), bodyImgLight = bodyImage(bodyLight)
 let bw = CGFloat(maxX - minX), bh = CGFloat(maxY - minY)
 
 // Layout (top-left coordinates): waves are concentric with the body's bottom-left corner;
@@ -75,10 +82,10 @@ let target = CGRect(x: corner.x, y: corner.y - bodySize.height, width: bodySize.
 
 func flip(_ c: CGContext) { c.translateBy(x: 0, y: CGFloat(S)); c.scaleBy(x: 1, y: -1) }
 
-func drawBody(_ c: CGContext, in t: CGRect) {
+func drawBody(_ c: CGContext, in t: CGRect, dark: Bool = false) {
   c.saveGState(); flip(c)
   // draw the cropped body into t (top-left space); image itself needs a local flip
-  let crop = bodyImg.cropping(to: CGRect(x: minX, y: minY, width: Int(bw), height: Int(bh)))!
+  let crop = (dark ? bodyImgLight : bodyImg).cropping(to: CGRect(x: minX, y: minY, width: Int(bw), height: Int(bh)))!
   c.translateBy(x: t.minX, y: t.maxY); c.scaleBy(x: 1, y: -1)
   c.draw(crop, in: CGRect(x: 0, y: 0, width: t.width, height: t.height))
   c.restoreGState()
@@ -98,8 +105,9 @@ func drawWaves(_ c: CGContext, center: CGPoint, k: CGFloat = 1) {
   c.restoreGState()
 }
 
-func drawBackground(_ c: CGContext) {
-  let g = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB)!, colors: [sage, sageDark] as CFArray, locations: [0, 1])!
+func drawBackground(_ c: CGContext, dark: Bool = false) {
+  let colors = dark ? [nightTop, nightBottom] : [sage, sageDark]
+  let g = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB)!, colors: colors as CFArray, locations: [0, 1])!
   c.drawLinearGradient(g, start: CGPoint(x: 0, y: CGFloat(S)), end: CGPoint(x: 0, y: 0), options: [])
 }
 
@@ -107,6 +115,10 @@ func drawBackground(_ c: CGContext) {
 var c = context(); drawBackground(c); save(c, "\(assets)/1 Background.png")
 c = context(); drawWaves(c, center: corner); save(c, "\(assets)/2 Waves.png")
 c = context(); drawBody(c, in: target); save(c, "\(assets)/3 Chameleon.png")
+c = context(); drawBackground(c, dark: true); save(c, "\(assets)/1 Background Dark.png")
+c = context(); drawBody(c, in: target, dark: true); save(c, "\(assets)/3 Chameleon Dark.png")
+c = context(); drawBackground(c, dark: true); drawWaves(c, center: corner); drawBody(c, in: target, dark: true)
+save(c, "\(root)/flat-dark-1024.png")
 
 // Flat full-bleed composite (apple-touch-icon, favicons): the OS adds its own mask.
 c = context(); drawBackground(c); drawWaves(c, center: corner); drawBody(c, in: target)
