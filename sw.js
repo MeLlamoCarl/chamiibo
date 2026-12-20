@@ -1,5 +1,5 @@
 // Offline shell + cached amiibo images. Bump VERSION on every deploy.
-const VERSION = "chamiibo-v5";
+const VERSION = "chamiibo-v6";
 const SHELL = ["./", "index.html", "styles.css", "core.js", "app.js", "manifest.webmanifest",
   "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "plugin/chamiibo-ultra.plugin.json"];
 
