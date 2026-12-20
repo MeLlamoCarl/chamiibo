@@ -68,3 +68,5 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 .guide li { margin: 8px 0; }
 .guide .row { align-items: center; margin-top: 6px; }
 .guide code { word-break: break-all; }
+.top h1 { display: flex; align-items: center; gap: 10px; }
+.top h1 .logo { width: 34px; height: 34px; }
