@@ -83,8 +83,12 @@ code {
   align-items: center;
   gap: 10px;
 }
-.top h1 picture { display: flex; flex: none; }
-.top h1 .logo { width: 32px; height: 32px; display: block; }
+.top h1 .logo { width: 32px; height: 32px; display: block; flex: none; }
+.top h1 .logo-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  .top h1 .logo-light { display: none; }
+  .top h1 .logo-dark { display: block; }
+}
 
 .tabs {
   display: flex;
@@ -150,10 +154,95 @@ main {
   font-size: 16px;
   outline: none;
 }
-.bar input:focus, .bar select:focus {
+.bar input:focus, .bar select:focus, .filter-bar select:focus, .filter-drawer select:focus {
   border-color: var(--ink);
 }
 .bar select { flex: 0 1 42%; }
+
+/* Advanced filter bar & drawer */
+.filter-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  align-items: center;
+}
+.filter-bar select {
+  flex: 1;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  outline: none;
+}
+.filter-btn {
+  padding: 9px 14px;
+  border-radius: 12px;
+}
+.filter-btn[aria-expanded="true"] {
+  border-color: var(--ink);
+}
+.filter-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 800;
+}
+.filter-drawer {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 14px;
+}
+.filter-drawer .field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.filter-drawer .field span {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--muted);
+}
+.filter-drawer select {
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+.filter-drawer .small-btn {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: 7px 14px;
+  font-size: 13px;
+}
+.status-line {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0 0 12px;
+}
 
 /* Buttons */
 .btn {

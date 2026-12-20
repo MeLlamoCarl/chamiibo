@@ -22,7 +22,7 @@
 <body>
   <header class="top">
     <div class="top-inner">
-      <h1><picture><source srcset="icons/glass-dark-256.png" media="(prefers-color-scheme: dark)"><img class="logo" src="icons/glass-256.png" alt="" width="34" height="34"></picture><span>Chamiibo</span></h1>
+      <h1><img class="logo logo-light" src="icons/glass-256.png" alt="" width="32" height="32"><img class="logo logo-dark" src="icons/glass-dark-256.png" alt="" width="32" height="32"><span>Chamiibo</span></h1>
       <nav class="tabs" role="tablist">
         <button role="tab" data-tab="library" aria-selected="true">Library</button>
         <button role="tab" data-tab="catalog">Catalog</button>
@@ -38,6 +38,17 @@
         <input id="lib-search" type="search" placeholder="Search your amiibo">
         <label class="btn primary">Import .bin<input id="import" type="file" accept=".bin,application/octet-stream" multiple hidden></label>
       </div>
+      <div class="filter-bar">
+        <select id="lib-series" aria-label="Amiibo series"><option value="">All series</option></select>
+        <button id="lib-filter-btn" class="btn filter-btn" type="button" aria-expanded="false" aria-controls="lib-filters">Filters<span id="lib-filter-count" class="filter-count" hidden></span></button>
+      </div>
+      <div id="lib-filters" class="filter-drawer" hidden>
+        <label class="field"><span>Game series</span><select id="lib-game"><option value="">All games</option></select></label>
+        <label class="field"><span>Type</span><select id="lib-type"><option value="">All types</option></select></label>
+        <label class="field"><span>Status</span><select id="lib-verified"><option value="">All</option><option value="verified">Verified</option><option value="unverified">Not verified</option></select></label>
+        <label class="field"><span>Sort</span><select id="lib-sort"><option value="name-asc">Name (A–Z)</option><option value="name-desc">Name (Z–A)</option><option value="added-desc">Recently added</option><option value="release-desc">Release (newest)</option><option value="release-asc">Release (oldest)</option></select></label>
+        <button id="lib-reset" class="btn ghost small-btn" type="button" hidden>Reset filters</button>
+      </div>
       <div id="setup-banner" class="banner" hidden>
         <span>First time? Add the plugin to the Chameleon Ultra app.</span>
         <button id="setup-go" class="btn primary" type="button">Show me</button>
@@ -50,9 +61,19 @@
     <section id="catalog" class="panel" hidden>
       <div class="bar">
         <input id="cat-search" type="search" placeholder="Search all amiibo">
-        <select id="cat-series"><option value="">All series</option></select>
       </div>
-      <p id="cat-status" class="empty">Loading catalog…</p>
+      <div class="filter-bar">
+        <select id="cat-series" aria-label="Amiibo series"><option value="">All series</option></select>
+        <button id="cat-filter-btn" class="btn filter-btn" type="button" aria-expanded="false" aria-controls="cat-filters">Filters<span id="cat-filter-count" class="filter-count" hidden></span></button>
+      </div>
+      <div id="cat-filters" class="filter-drawer" hidden>
+        <label class="field"><span>Game series</span><select id="cat-game"><option value="">All games</option></select></label>
+        <label class="field"><span>Type</span><select id="cat-type"><option value="">All types</option></select></label>
+        <label class="field"><span>Collection</span><select id="cat-owned"><option value="">All</option><option value="owned">In library</option><option value="missing">Not in library</option></select></label>
+        <label class="field"><span>Sort</span><select id="cat-sort"><option value="name-asc">Name (A–Z)</option><option value="name-desc">Name (Z–A)</option><option value="release-desc">Release (newest)</option><option value="release-asc">Release (oldest)</option></select></label>
+        <button id="cat-reset" class="btn ghost small-btn" type="button" hidden>Reset filters</button>
+      </div>
+      <p id="cat-status" class="status-line">Loading catalog…</p>
       <div id="cat-grid" class="grid"></div>
     </section>
 
