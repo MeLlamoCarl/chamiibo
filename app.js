@@ -2,7 +2,7 @@
    hand-off to the Chamiibo Ultra plugin by copy/paste. Nothing leaves the device. */
 (function () {
   "use strict";
-  const VERSION = "chamiibo-v17"; // keep equal to sw.js VERSION
+  const VERSION = "chamiibo-v18"; // keep equal to sw.js VERSION
   const C = window.ChamiiboCore;
   const API = "https://www.amiiboapi.org/api/amiibo/";
   const $ = (s) => document.querySelector(s);
@@ -274,7 +274,7 @@
       btn.setAttribute("aria-expanded", String(open));
     });
     $(`#${prefix}-reset`).addEventListener("click", () => {
-      [...drawer.querySelectorAll("select"), $(`#${prefix}-series`)].forEach((s) => (s.value = s.id.endsWith("-sort") ? defaultSort : ""));
+      [...drawer.querySelectorAll("select"), $(`#${prefix}-game`)].forEach((s) => (s.value = s.id.endsWith("-sort") ? defaultSort : ""));
       render();
     });
   }
