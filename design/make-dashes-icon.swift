@@ -108,3 +108,6 @@ let json = """
 """
 try! json.write(toFile: "\(root)/Chamiibo Dashes.icon/icon.json", atomically: true, encoding: .utf8)
 print("ok")
+
+// Transparent variant (no background) for apple-touch-icon: iOS draws its own tile behind it.
+c = ctx(); drawDashes(c); drawArt(c, green); save(c, "\(root)/clear-dashes-1024.png")
