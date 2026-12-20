@@ -27,41 +27,46 @@ func save(_ c: CGContext, _ p: String) {
     .write(to: URL(fileURLWithPath: p))
 }
 
-// Foreground (chameleon + waves) as an alpha mask, recolorable.
+// Foreground (chameleon + waves). Proportions measured on the amiibo logo, relative to
+// the "a" (w x h): dash length 0.339w, thickness 0.298h, middle dash center 0.927w from the
+// center, top/bottom dash centers at (0.808w, 0.5h). The chameleon art takes the "a" role.
 var r = CGRect(x: 0, y: 0, width: S, height: S)
 let fg = NSImage(contentsOfFile: "\(root)/src/foreground-color.png")!.cgImage(forProposedRect: &r, context: nil, hints: nil)!
-let artScale: CGFloat = 0.64
+// bbox of the art in the source
+let probe = ctx(); probe.draw(fg, in: r)
+let pp = probe.data!.bindMemory(to: UInt8.self, capacity: S * S * 4)
+var bx0 = S, by0 = S, bx1 = 0, by1 = 0
+for y in 0..<S { for x in 0..<S where pp[(y * S + x) * 4 + 3] > 100 {
+  bx0 = min(bx0, x); bx1 = max(bx1, x); by0 = min(by0, y); by1 = max(by1, y) } }
+let srcW = CGFloat(bx1 - bx0), srcH = CGFloat(by1 - by0)
+let aW: CGFloat = 372                       // whole group ~2.18 aW wide -> ~810 px of 1024
+let k = aW / srcW, aH = srcH * k
+let artRect = CGRect(x: F / 2 - (CGFloat(bx0) + srcW / 2) * k, y: F / 2 - (CGFloat(by0) + srcH / 2) * k, width: F * k, height: F * k)
 func drawArt(_ c: CGContext, _ color: CGColor) {
-  let layer = ctx()
-  let w = F * artScale, o = (F - w) / 2
-  layer.draw(fg, in: CGRect(x: o, y: o, width: w, height: w))
+  let layer = ctx(); layer.draw(fg, in: artRect)
   layer.setBlendMode(.sourceIn); layer.setFillColor(color); layer.fill(r)
   c.draw(layer.makeImage()!, in: r)
 }
-
-// One amiibo dash: a quad that flares outward, rounded corners, pointing along `angle`.
-func dash(_ c: CGContext, angle: CGFloat, color: UInt32) {
-  let center = CGPoint(x: F / 2, y: F / 2)
-  let r0: CGFloat = 330, r1: CGFloat = 430      // inner and outer distance from center
-  let w0: CGFloat = 66, w1: CGFloat = 92         // inner and outer width (flare)
-  let d = CGVector(dx: cos(angle), dy: sin(angle)), n = CGVector(dx: -d.dy, dy: d.dx)
-  func p(_ rr: CGFloat, _ ww: CGFloat) -> CGPoint {
-    CGPoint(x: center.x + d.dx * rr + n.dx * ww / 2, y: center.y + d.dy * rr + n.dy * ww / 2)
-  }
-  let pts = [p(r0, -w0), p(r1, -w1), p(r1, w1), p(r0, w0)]
+func dash(_ c: CGContext, dx: CGFloat, dy: CGFloat, color: UInt32) {
+  let center = CGPoint(x: F / 2 + dx, y: F / 2 + dy)
+  let ang = atan2(dy, dx)
+  let len = 0.339 * aW, w1 = 0.298 * aH, w0 = w1 * 0.8
+  let d = CGVector(dx: cos(ang), dy: sin(ang)), n = CGVector(dx: -d.dy, dy: d.dx)
+  func p(_ t: CGFloat, _ ww: CGFloat) -> CGPoint {
+    CGPoint(x: center.x + d.dx * t + n.dx * ww / 2, y: center.y + d.dy * t + n.dy * ww / 2) }
+  let pts = [p(-len / 2, -w0), p(len / 2, -w1), p(len / 2, w1), p(-len / 2, w0)]
   let path = CGMutablePath()
-  let rad: CGFloat = 10
   path.move(to: CGPoint(x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2))
-  for i in 1...4 { path.addArc(tangent1End: pts[i % 4], tangent2End: pts[(i + 1) % 4], radius: rad) }
-  path.closeSubpath()
-  c.addPath(path); c.setFillColor(rgb(color)); c.fillPath()
+  for i in 1...4 { path.addArc(tangent1End: pts[i % 4], tangent2End: pts[(i + 1) % 4], radius: 0.03 * aW) }
+  path.closeSubpath(); c.addPath(path); c.setFillColor(rgb(color)); c.fillPath()
 }
 func drawDashes(_ c: CGContext) {
-  // CG y grows upward: +0.6 rad is the upper dash. Same angles as the amiibo logo (~35°).
-  let a: [CGFloat] = [0.6, 0, -0.6]
+  let ox = 0.808 * aW, oy = 0.5 * aH, mx = 0.927 * aW   // CG y up: +oy is the top row
+  let rows: [CGFloat] = [oy, 0, -oy]
   for i in 0..<3 {
-    dash(c, angle: .pi - a[i], color: left[i])
-    dash(c, angle: a[i], color: right[i])
+    let x = i == 1 ? mx : ox
+    dash(c, dx: -x, dy: rows[i], color: left[i])
+    dash(c, dx: x, dy: rows[i], color: right[i])
   }
 }
 func fill(_ c: CGContext, _ col: CGColor) { c.setFillColor(col); c.fill(r) }
