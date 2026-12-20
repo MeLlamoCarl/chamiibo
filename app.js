@@ -2,7 +2,7 @@
    hand-off to the Chamiibo Ultra plugin by copy/paste. Nothing leaves the device. */
 (function () {
   "use strict";
-  const VERSION = "chamiibo-v19"; // keep equal to sw.js VERSION
+  const VERSION = "chamiibo-v20"; // keep equal to sw.js VERSION
   const C = window.ChamiiboCore;
   const API = "https://www.amiiboapi.org/api/amiibo/";
   const $ = (s) => document.querySelector(s);
@@ -202,7 +202,31 @@
       (current.verified ? `<span class="badge ok">Verified with keys</span>` : `<span class="badge">Not verified</span>`) +
       (current.fixed ? `<span class="badge warn">Password fixed</span>` : "");
     $("#sh-steps").hidden = true;
-    $("#sheet").showModal();
+    renderDumps();
+    if (!$("#sheet").open) $("#sheet").showModal();
+  }
+
+  // All dumps sharing the current amiibo model: pick which one is active, delete extras.
+  function renderDumps() {
+    const same = lib.filter((d) => d.model === current.model)
+      .sort((x, y) => (y.verified ? 1 : 0) - (x.verified ? 1 : 0) || (y.added || 0) - (x.added || 0));
+    $("#sh-dumps").hidden = same.length < 2;
+    if (same.length < 2) return;
+    $("#sh-dump-list").innerHTML = same.map((d) => {
+      const on = d.id === current.id;
+      const when = d.added ? new Date(d.added).toLocaleDateString() : "";
+      return `<li class="${on ? "on" : ""}"><button class="pick" value="" data-id="${esc(d.id)}">` +
+        `<span class="uid">${esc(C.hex(C.fromHex(d.id), " "))}</span>` +
+        `<span class="dmeta">${esc(d.name)}${when ? " · " + esc(when) : ""}${d.verified ? " · verified" : ""}</span></button>` +
+        `<button class="rm" value="" data-id="${esc(d.id)}" aria-label="Delete this dump">×</button></li>`;
+    }).join("");
+  }
+  async function deleteDumps(ids) {
+    for (const id of ids) await del(id);
+    await renderLibrary();
+    const left = lib.filter((d) => d.model === current.model);
+    if (!left.length) { $("#sheet").close(); return; }
+    openSheet((left.find((d) => d.id === current.id) || left[0]).id);
   }
 
   async function copy(text) {
@@ -289,6 +313,20 @@
   ["#lib-series", "#lib-game", "#lib-type", "#lib-collection", "#lib-sort"].forEach((id) => $(id).addEventListener("change", renderLibrary));
   $("#lib-grid").addEventListener("click", (e) => { const t = e.target.closest(".tile.owned"); if (t) openSheet(t.dataset.id); });
   $("#sh-send").addEventListener("click", send);
+  $("#sh-dump-list").addEventListener("click", async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    e.preventDefault();
+    if (b.classList.contains("pick")) { openSheet(b.dataset.id); return; }
+    const d = lib.find((x) => x.id === b.dataset.id);
+    if (d && confirm(`Delete dump ${C.hex(C.fromHex(d.id), " ")}?`)) { await deleteDumps([d.id]); toast("Dump deleted"); }
+  });
+  $("#sh-keep").addEventListener("click", async (e) => {
+    e.preventDefault();
+    const extra = lib.filter((d) => d.model === current.model && d.id !== current.id).map((d) => d.id);
+    if (extra.length && confirm(`Delete the other ${extra.length} dump(s) of this amiibo and keep UID ${C.hex(C.fromHex(current.id), " ")}?`)) {
+      await deleteDumps(extra); toast(`${extra.length} dump(s) deleted`);
+    }
+  });
   $("#sh-download").addEventListener("click", (e) => { e.preventDefault(); download(`${current.name}.bin`, C.unb64(current.dump)); });
   $("#sh-rename").addEventListener("click", async (e) => {
     e.preventDefault(); const n = prompt("Name", current.name);
