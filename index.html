@@ -24,8 +24,7 @@
     <div class="top-inner">
       <h1><img class="logo logo-light" src="icons/glass-256.png" alt="" width="32" height="32"><img class="logo logo-dark" src="icons/glass-dark-256.png" alt="" width="32" height="32"><span>Chamiibo</span></h1>
       <nav class="tabs" role="tablist">
-        <button role="tab" data-tab="library" aria-selected="true">Library</button>
-        <button role="tab" data-tab="catalog">Catalog</button>
+        <button role="tab" data-tab="library" aria-selected="true">Amiibo</button>
         <button role="tab" data-tab="settings">Settings</button>
       </nav>
     </div>
@@ -35,7 +34,7 @@
   <main>
     <section id="library" class="panel">
       <div class="bar">
-        <input id="lib-search" type="search" placeholder="Search your amiibo">
+        <input id="lib-search" type="search" placeholder="Search amiibo">
         <label class="btn primary">Import .bin<input id="import" type="file" accept=".bin,application/octet-stream" multiple hidden></label>
       </div>
       <div class="filter-bar">
@@ -45,7 +44,7 @@
       <div id="lib-filters" class="filter-drawer" hidden>
         <label class="field"><span>Game series</span><select id="lib-game"><option value="">All games</option></select></label>
         <label class="field"><span>Type</span><select id="lib-type"><option value="">All types</option></select></label>
-        <label class="field"><span>Status</span><select id="lib-verified"><option value="">All</option><option value="verified">Verified</option><option value="unverified">Not verified</option></select></label>
+        <label class="field"><span>Collection</span><select id="lib-collection"><option value="">All</option></select></label>
         <label class="field"><span>Sort</span><select id="lib-sort"><option value="name-asc">Name (A–Z)</option><option value="name-desc">Name (Z–A)</option><option value="added-desc">Recently added</option><option value="release-desc">Release (newest)</option><option value="release-asc">Release (oldest)</option></select></label>
         <button id="lib-reset" class="btn ghost small-btn" type="button" hidden>Reset filters</button>
       </div>
@@ -54,27 +53,9 @@
         <button id="setup-go" class="btn primary" type="button">Show me</button>
         <button id="setup-hide" class="btn ghost" type="button" aria-label="Dismiss">×</button>
       </div>
+      <p id="lib-status" class="status-line">Loading catalog…</p>
       <p id="lib-empty" class="empty" hidden>No amiibo yet. Import the <b>.bin</b> dumps you made with TagMo or the Chameleon Ultra.</p>
       <div id="lib-grid" class="grid"></div>
-    </section>
-
-    <section id="catalog" class="panel" hidden>
-      <div class="bar">
-        <input id="cat-search" type="search" placeholder="Search all amiibo">
-      </div>
-      <div class="filter-bar">
-        <select id="cat-series" aria-label="Amiibo series"><option value="">All series</option></select>
-        <button id="cat-filter-btn" class="btn filter-btn" type="button" aria-expanded="false" aria-controls="cat-filters">Filters<span id="cat-filter-count" class="filter-count" hidden></span></button>
-      </div>
-      <div id="cat-filters" class="filter-drawer" hidden>
-        <label class="field"><span>Game series</span><select id="cat-game"><option value="">All games</option></select></label>
-        <label class="field"><span>Type</span><select id="cat-type"><option value="">All types</option></select></label>
-        <label class="field"><span>Collection</span><select id="cat-owned"><option value="">All</option><option value="owned">In library</option><option value="missing">Not in library</option></select></label>
-        <label class="field"><span>Sort</span><select id="cat-sort"><option value="name-asc">Name (A–Z)</option><option value="name-desc">Name (Z–A)</option><option value="release-desc">Release (newest)</option><option value="release-asc">Release (oldest)</option></select></label>
-        <button id="cat-reset" class="btn ghost small-btn" type="button" hidden>Reset filters</button>
-      </div>
-      <p id="cat-status" class="status-line">Loading catalog…</p>
-      <div id="cat-grid" class="grid"></div>
     </section>
 
     <section id="settings" class="panel" hidden>
@@ -115,6 +96,7 @@
         <p id="storage-status" class="muted"></p>
       </div>
       <p class="muted small">Amiibo data and images: <a href="https://github.com/N3evin/AmiiboAPI" target="_blank" rel="noopener">AmiiboAPI</a>. Not affiliated with Nintendo. Use only with amiibo you own.</p>
+      <p class="version">Chamiibo <span id="app-version"></span></p>
     </section>
   </main>
 

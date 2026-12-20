@@ -1,5 +1,5 @@
 // Offline shell + cached amiibo images. Bump VERSION on every deploy.
-const VERSION = "chamiibo-v15";
+const VERSION = "chamiibo-v16";
 const SHELL = ["./", "index.html", "styles.css", "core.js", "app.js", "manifest.webmanifest",
   "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-192.png", "icons/maskable-512.png", "icons/glass-256.png", "icons/glass-dark-256.png", "icons/favicon-dark-32.png", "icons/favicon-dark-64.png", "icons/favicon-32.png", "icons/favicon-64.png", "plugin/chamiibo-ultra.plugin.json"];
 
@@ -17,6 +17,6 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   if (url.origin === location.origin) { // shell: network first, fall back to cache
-    e.respondWith(fetch(e.request).then((r) => { const cp = r.clone(); caches.open(VERSION).then((c) => c.put(e.request, cp)); return r; }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+    e.respondWith(fetch(e.request, { cache: "no-cache" }).then((r) => { const cp = r.clone(); caches.open(VERSION).then((c) => c.put(e.request, cp)); return r; }).catch(() => caches.match(e.request, { ignoreSearch: true })));
   }
 });

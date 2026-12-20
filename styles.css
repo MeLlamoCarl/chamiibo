@@ -532,3 +532,4 @@ dialog::backdrop {
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+.version { text-align: center; color: var(--muted); font-size: 12px; margin: 24px 0 8px; }

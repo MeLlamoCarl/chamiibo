@@ -2,6 +2,7 @@
    hand-off to the Chamiibo Ultra plugin by copy/paste. Nothing leaves the device. */
 (function () {
   "use strict";
+  const VERSION = "chamiibo-v16"; // keep equal to sw.js VERSION
   const C = window.ChamiiboCore;
   const API = "https://www.amiiboapi.org/api/amiibo/";
   const $ = (s) => document.querySelector(s);
@@ -60,7 +61,7 @@
       } catch { /* keep cached or derived lists */ }
       catalog = new Map(list.map((a) => [a.head + a.tail, a]));
     } catch (e) {
-      if (!catalog) { $("#cat-status").textContent = "Catalog unavailable offline. Your library still works."; return; }
+      if (!catalog) { $("#lib-status").textContent = "Catalog unavailable offline. Your library still works."; return; }
     }
     renderCatalog(); renderLibrary();
   }
@@ -117,63 +118,42 @@
     });
   }
 
+  /* ---------- Amiibo (library + catalog in one list) ---------- */
   let owned = new Set();
-  function renderCatalog() {
-    if (!catalog) return;
-    const q = $("#cat-search").value.trim().toLowerCase();
-    const s = $("#cat-series").value;
-    const g = $("#cat-game").value;
-    const t = $("#cat-type").value;
-    const o = $("#cat-owned").value;
-    const sort = $("#cat-sort").value;
-    const active = [s, g, t, o, sort !== "name-asc" ? sort : ""].filter(Boolean).length;
-    updateFilterBadge("cat", active);
-    const items = facetRender([...catalog.values()], [
-      { sel: "#cat-series", all: "All series", keys: (a) => one(a.amiiboSeries), test: (a, v) => a.amiiboSeries === v, api: cats?.series },
-      { sel: "#cat-game", all: "All games", keys: (a) => one(a.gameSeries), test: (a, v) => a.gameSeries === v, api: cats?.games },
-      { sel: "#cat-type", all: "All types", keys: (a) => one(a.type), test: (a, v) => a.type === v, api: cats?.types },
-      { sel: "#cat-owned", all: "All", fixed: [["owned", "In library"], ["missing", "Not in library"]],
-        keys: (a) => one(owned.has(a.head + a.tail) ? "owned" : "missing"), test: (a, v) => (owned.has(a.head + a.tail) ? "owned" : "missing") === v },
-    ], (a) => !q || `${a.name} ${a.character} ${a.gameSeries} ${a.amiiboSeries}`.toLowerCase().includes(q));
-    sortItems(items, sort, (a) => a.name, (a) => releaseDate(a.release));
-    $("#cat-status").textContent = `${items.length} amiibo` + (owned.size ? ` · ${owned.size} in your library` : "");
-    $("#cat-grid").innerHTML = items.slice(0, 300).map((a) => {
-      const m = a.head + a.tail, has = owned.has(m);
-      const tag = has ? "button type=\"button\"" : "div";
-      const end = has ? "button" : "div";
-      return `<${tag} class="tile ${has ? "owned" : "dim"}" ${has ? `data-model="${esc(m)}"` : ""}><div class="art"><img loading="lazy" src="${esc(a.image)}" alt=""></div><div class="name">${esc(a.name)}</div><div class="sub">${esc(a.amiiboSeries)}</div></${end}>`;
-    }).join("") + (items.length > 300 ? `<p class="empty">Showing 300 of ${items.length}. Refine the search.</p>` : "");
-  }
-
-  /* ---------- Library ---------- */
   let lib = [];
+  let collectionDefaulted = false;
+  const renderCatalog = () => renderLibrary();
   async function renderLibrary() {
     lib = await all();
     owned = new Set(lib.map((a) => a.model));
+    // First load with a library: start on "In library" so your amiibo come first.
+    if (!collectionDefaulted && lib.length) { $("#lib-collection").value = "owned"; collectionDefaulted = true; }
     const q = $("#lib-search").value.trim().toLowerCase();
-    const s = $("#lib-series").value;
-    const g = $("#lib-game").value;
-    const t = $("#lib-type").value;
-    const v = $("#lib-verified").value;
     const sort = $("#lib-sort").value;
-    const active = [s, g, t, v, sort !== "name-asc" ? sort : ""].filter(Boolean).length;
+    const active = ["#lib-series", "#lib-game", "#lib-type", "#lib-collection"].filter((id) => $(id).value).length + (sort !== "name-asc" ? 1 : 0);
     updateFilterBadge("lib", active);
-    const I = (a) => info(a.model) || {};
-    const items = facetRender(lib, [
-      { sel: "#lib-series", all: "All series", keys: (a) => one(I(a).amiiboSeries), test: (a, v) => I(a).amiiboSeries === v },
-      { sel: "#lib-game", all: "All games", keys: (a) => one(I(a).gameSeries), test: (a, v) => I(a).gameSeries === v },
-      { sel: "#lib-type", all: "All types", keys: (a) => one(I(a).type), test: (a, v) => I(a).type === v },
-      { sel: "#lib-verified", all: "All", fixed: [["verified", "Verified"], ["unverified", "Not verified"]],
-        keys: (a) => one(a.verified ? "verified" : "unverified"), test: (a, v) => (a.verified ? "verified" : "unverified") === v },
-    ], (a) => { const i = I(a); return !q || `${a.name} ${i.character || ""} ${i.amiiboSeries || ""} ${i.gameSeries || ""}`.toLowerCase().includes(q); });
-    sortItems(items, sort, (a) => a.name, (a) => releaseDate(info(a.model)?.release), (a) => a.added);
+    // One entry per saved dump, plus every catalog amiibo you do not have yet.
+    const entries = lib.map((a) => ({ a, i: info(a.model) || {} }));
+    if (catalog) for (const [m, i] of catalog) if (!owned.has(m)) entries.push({ a: null, i, m });
+    const coll = (e) => (e.a ? ["owned", e.a.verified ? "verified" : "unverified"] : ["missing"]);
+    const items = facetRender(entries, [
+      { sel: "#lib-series", all: "All series", keys: (e) => one(e.i.amiiboSeries), test: (e, v) => e.i.amiiboSeries === v, api: cats?.series },
+      { sel: "#lib-game", all: "All games", keys: (e) => one(e.i.gameSeries), test: (e, v) => e.i.gameSeries === v, api: cats?.games },
+      { sel: "#lib-type", all: "All types", keys: (e) => one(e.i.type), test: (e, v) => e.i.type === v, api: cats?.types },
+      { sel: "#lib-collection", all: "All", fixed: [["owned", "In library"], ["verified", "In library · verified"], ["unverified", "In library · not verified"], ["missing", "Not in library"]],
+        keys: coll, test: (e, v) => coll(e).includes(v) },
+    ], (e) => !q || `${e.a?.name || ""} ${e.i.name || ""} ${e.i.character || ""} ${e.i.amiiboSeries || ""} ${e.i.gameSeries || ""}`.toLowerCase().includes(q));
+    const nm = (e) => e.a?.name || e.i.name || "";
+    sortItems(items, sort, nm, (e) => releaseDate(e.i.release), (e) => e.a?.added || 0);
+    $("#lib-status").textContent = catalog || lib.length
+      ? `${items.length} amiibo · ${lib.length} in your library`
+      : "Loading catalog…";
     $("#lib-empty").hidden = lib.length > 0;
-    $("#lib-grid").innerHTML = items.length
-      ? items.map((a) => {
-          const i = info(a.model);
-          return `<button type="button" class="tile" data-id="${esc(a.id)}"><div class="art"><img loading="lazy" src="${esc(i?.image || imgUrl(a.model))}" alt="" onerror="this.outerHTML='<div class=ph>?</div>'"></div><div class="name">${esc(a.name)}</div><div class="sub">${esc(i?.amiiboSeries || "Unknown amiibo")}</div></button>`;
-        }).join("")
-      : (lib.length ? `<p class="empty">No amiibo match these filters.</p>` : "");
+    $("#lib-grid").innerHTML = items.slice(0, 300).map((e) => {
+      if (e.a) return `<button type="button" class="tile owned" data-id="${esc(e.a.id)}"><div class="art"><img loading="lazy" src="${esc(e.i.image || imgUrl(e.a.model))}" alt="" onerror="this.outerHTML='<div class=ph>?</div>'"></div><div class="name">${esc(e.a.name)}</div><div class="sub">${esc(e.i.amiiboSeries || "Unknown amiibo")}</div></button>`;
+      return `<div class="tile dim"><div class="art"><img loading="lazy" src="${esc(e.i.image)}" alt=""></div><div class="name">${esc(e.i.name)}</div><div class="sub">${esc(e.i.amiiboSeries)}</div></div>`;
+    }).join("") + (items.length > 300 ? `<p class="empty">Showing 300 of ${items.length}. Refine the search or filters.</p>`
+      : items.length ? "" : `<p class="empty">No amiibo match these filters.</p>`);
   }
 
   async function keys() {
@@ -299,18 +279,9 @@
     });
   }
   wireFilters("lib", renderLibrary, "name-asc");
-  wireFilters("cat", renderCatalog, "name-asc");
   $("#lib-search").addEventListener("input", renderLibrary);
-  ["#lib-series", "#lib-game", "#lib-type", "#lib-verified", "#lib-sort"].forEach((id) => $(id).addEventListener("change", renderLibrary));
-  $("#cat-search").addEventListener("input", renderCatalog);
-  ["#cat-series", "#cat-game", "#cat-type", "#cat-owned", "#cat-sort"].forEach((id) => $(id).addEventListener("change", renderCatalog));
-  $("#lib-grid").addEventListener("click", (e) => { const t = e.target.closest(".tile"); if (t) openSheet(t.dataset.id); });
-  $("#cat-grid").addEventListener("click", (e) => {
-    const t = e.target.closest(".tile.owned");
-    if (!t) return;
-    const match = lib.find((a) => a.model === t.dataset.model);
-    if (match) openSheet(match.id);
-  });
+  ["#lib-series", "#lib-game", "#lib-type", "#lib-collection", "#lib-sort"].forEach((id) => $(id).addEventListener("change", renderLibrary));
+  $("#lib-grid").addEventListener("click", (e) => { const t = e.target.closest(".tile.owned"); if (t) openSheet(t.dataset.id); });
   $("#sh-send").addEventListener("click", send);
   $("#sh-download").addEventListener("click", (e) => { e.preventDefault(); download(`${current.name}.bin`, C.unb64(current.dump)); });
   $("#sh-rename").addEventListener("click", async (e) => {
@@ -337,7 +308,13 @@
   $("#setup-hide").addEventListener("click", () => { localStorage.setItem("chamiibo.setupDone", "1"); $("#setup-banner").hidden = true; });
   $("#setup-banner").hidden = localStorage.getItem("chamiibo.setupDone") === "1";
 
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+  $("#app-version").textContent = VERSION.replace("chamiibo-", "");
+  if ("serviceWorker" in navigator) {
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => r.update()).catch(() => {});
+    // A new deploy took over: reload once so the page runs the new code.
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController) location.reload(); });
+  }
   renderLibrary(); renderKeys(); renderStorage(); loadCatalog();
   window.__chamiibo = { addDump, all, renderLibrary }; // test hook
 })();
