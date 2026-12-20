@@ -62,7 +62,7 @@
     } catch (e) {
       if (!catalog) { $("#cat-status").textContent = "Catalog unavailable offline. Your library still works."; return; }
     }
-    fillCatalogFilters(); renderCatalog(); renderLibrary();
+    renderCatalog(); renderLibrary();
   }
   const info = (model) => catalog?.get(model);
 
@@ -72,31 +72,33 @@
   }
 
   let cats = null; // { series, games, types } from AmiiboAPI category endpoints
-  // Options = AmiiboAPI category names that have at least one item in `values`, with counts.
-  function fillSelect(sel, values, allLabel, apiNames) {
-    const cur = sel.value;
-    const count = new Map();
-    values.filter(Boolean).forEach((v) => count.set(v, (count.get(v) || 0) + 1));
-    const names = apiNames && apiNames.length ? [...new Set([...apiNames, ...count.keys()])] : [...count.keys()];
-    const uniq = names.filter((n) => count.get(n)).sort((a, b) => a.localeCompare(b));
-    sel.innerHTML = `<option value="">${esc(allLabel)}</option>` + uniq.map((v) => `<option value="${esc(v)}">${esc(v)} (${count.get(v)})</option>`).join("");
-    sel.value = uniq.includes(cur) ? cur : "";
-  }
 
-  function fillCatalogFilters() {
-    if (!catalog) return;
-    const vals = [...catalog.values()];
-    fillSelect($("#cat-series"), vals.map((a) => a.amiiboSeries), "All series", cats?.series);
-    fillSelect($("#cat-game"), vals.map((a) => a.gameSeries), "All games", cats?.games);
-    fillSelect($("#cat-type"), vals.map((a) => a.type), "All types", cats?.types);
+  /* Faceted filters: each select's counts are computed over the items that pass every OTHER
+     filter (and the search). Options with 0 matches stay listed but disabled (grayed out). */
+  function facetRender(items, facets, matchesSearch) {
+    const vals = facets.map((f) => $(f.sel).value);
+    const pass = (it, skip) => matchesSearch(it) && facets.every((f, i) => i === skip || !vals[i] || f.test(it, vals[i]));
+    facets.forEach((f, i) => {
+      const sel = $(f.sel), cur = vals[i];
+      const pool = items.filter((it) => pass(it, i));
+      const count = new Map();
+      pool.forEach((it) => f.keys(it).forEach((k) => k && count.set(k, (count.get(k) || 0) + 1)));
+      let opts;
+      if (f.fixed) opts = f.fixed;
+      else {
+        const all = new Set(items.flatMap((it) => f.keys(it)).filter(Boolean)); // every name present in this tab
+        (f.api || []).forEach((n) => all.add(n)); // plus every AmiiboAPI category name
+        opts = [...all].sort((x, y) => x.localeCompare(y)).map((n) => [n, n]);
+      }
+      sel.innerHTML = `<option value="">${esc(f.all)} (${pool.length})</option>` + opts.map(([v, label]) => {
+        const n = count.get(v) || 0;
+        return `<option value="${esc(v)}"${n || v === cur ? "" : " disabled"}>${esc(label)} (${n})</option>`;
+      }).join("");
+      sel.value = cur;
+    });
+    return items.filter((it) => pass(it, -1));
   }
-
-  function fillLibraryFilters() {
-    const infos = lib.map((a) => info(a.model)).filter(Boolean);
-    fillSelect($("#lib-series"), infos.map((i) => i.amiiboSeries), "All series", cats?.series);
-    fillSelect($("#lib-game"), infos.map((i) => i.gameSeries), "All games", cats?.games);
-    fillSelect($("#lib-type"), infos.map((i) => i.type), "All types", cats?.types);
-  }
+  const one = (v) => [v];
 
   function updateFilterBadge(prefix, count) {
     const badge = $(`#${prefix}-filter-count`);
@@ -124,18 +126,15 @@
     const t = $("#cat-type").value;
     const o = $("#cat-owned").value;
     const sort = $("#cat-sort").value;
-    const active = [g, t, o, sort !== "name-asc" ? sort : ""].filter(Boolean).length;
+    const active = [s, g, t, o, sort !== "name-asc" ? sort : ""].filter(Boolean).length;
     updateFilterBadge("cat", active);
-    const items = [...catalog.values()].filter((a) => {
-      const m = a.head + a.tail;
-      if (s && a.amiiboSeries !== s) return false;
-      if (g && a.gameSeries !== g) return false;
-      if (t && a.type !== t) return false;
-      if (o === "owned" && !owned.has(m)) return false;
-      if (o === "missing" && owned.has(m)) return false;
-      if (q && !`${a.name} ${a.character} ${a.gameSeries} ${a.amiiboSeries}`.toLowerCase().includes(q)) return false;
-      return true;
-    });
+    const items = facetRender([...catalog.values()], [
+      { sel: "#cat-series", all: "All series", keys: (a) => one(a.amiiboSeries), test: (a, v) => a.amiiboSeries === v, api: cats?.series },
+      { sel: "#cat-game", all: "All games", keys: (a) => one(a.gameSeries), test: (a, v) => a.gameSeries === v, api: cats?.games },
+      { sel: "#cat-type", all: "All types", keys: (a) => one(a.type), test: (a, v) => a.type === v, api: cats?.types },
+      { sel: "#cat-owned", all: "All", fixed: [["owned", "In library"], ["missing", "Not in library"]],
+        keys: (a) => one(owned.has(a.head + a.tail) ? "owned" : "missing"), test: (a, v) => (owned.has(a.head + a.tail) ? "owned" : "missing") === v },
+    ], (a) => !q || `${a.name} ${a.character} ${a.gameSeries} ${a.amiiboSeries}`.toLowerCase().includes(q));
     sortItems(items, sort, (a) => a.name, (a) => releaseDate(a.release));
     $("#cat-status").textContent = `${items.length} amiibo` + (owned.size ? ` · ${owned.size} in your library` : "");
     $("#cat-grid").innerHTML = items.slice(0, 300).map((a) => {
@@ -151,25 +150,22 @@
   async function renderLibrary() {
     lib = await all();
     owned = new Set(lib.map((a) => a.model));
-    fillLibraryFilters();
     const q = $("#lib-search").value.trim().toLowerCase();
     const s = $("#lib-series").value;
     const g = $("#lib-game").value;
     const t = $("#lib-type").value;
     const v = $("#lib-verified").value;
     const sort = $("#lib-sort").value;
-    const active = [g, t, v, sort !== "name-asc" ? sort : ""].filter(Boolean).length;
+    const active = [s, g, t, v, sort !== "name-asc" ? sort : ""].filter(Boolean).length;
     updateFilterBadge("lib", active);
-    const items = lib.filter((a) => {
-      const i = info(a.model);
-      if (s && i?.amiiboSeries !== s) return false;
-      if (g && i?.gameSeries !== g) return false;
-      if (t && i?.type !== t) return false;
-      if (v === "verified" && !a.verified) return false;
-      if (v === "unverified" && a.verified) return false;
-      if (q && !`${a.name} ${i?.character || ""} ${i?.amiiboSeries || ""} ${i?.gameSeries || ""}`.toLowerCase().includes(q)) return false;
-      return true;
-    });
+    const I = (a) => info(a.model) || {};
+    const items = facetRender(lib, [
+      { sel: "#lib-series", all: "All series", keys: (a) => one(I(a).amiiboSeries), test: (a, v) => I(a).amiiboSeries === v },
+      { sel: "#lib-game", all: "All games", keys: (a) => one(I(a).gameSeries), test: (a, v) => I(a).gameSeries === v },
+      { sel: "#lib-type", all: "All types", keys: (a) => one(I(a).type), test: (a, v) => I(a).type === v },
+      { sel: "#lib-verified", all: "All", fixed: [["verified", "Verified"], ["unverified", "Not verified"]],
+        keys: (a) => one(a.verified ? "verified" : "unverified"), test: (a, v) => (a.verified ? "verified" : "unverified") === v },
+    ], (a) => { const i = I(a); return !q || `${a.name} ${i.character || ""} ${i.amiiboSeries || ""} ${i.gameSeries || ""}`.toLowerCase().includes(q); });
     sortItems(items, sort, (a) => a.name, (a) => releaseDate(info(a.model)?.release), (a) => a.added);
     $("#lib-empty").hidden = lib.length > 0;
     $("#lib-grid").innerHTML = items.length
@@ -298,7 +294,7 @@
       btn.setAttribute("aria-expanded", String(open));
     });
     $(`#${prefix}-reset`).addEventListener("click", () => {
-      drawer.querySelectorAll("select").forEach((s) => (s.value = s.id.endsWith("-sort") ? defaultSort : ""));
+      [...drawer.querySelectorAll("select"), $(`#${prefix}-series`)].forEach((s) => (s.value = s.id.endsWith("-sort") ? defaultSort : ""));
       render();
     });
   }
