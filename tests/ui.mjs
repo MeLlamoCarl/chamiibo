@@ -66,6 +66,18 @@ try {
   if (process.env.QUEUE_OUT) fs.writeFileSync(process.env.QUEUE_OUT, q);
   await b.js(`document.querySelector('#sent').close()`); ok("selection cleared", await b.js(`document.querySelector('#select-bar').hidden && !document.querySelector('.picked')`));
 
+  // Select all: only what the filter shows; keeps earlier picks; stops at the limit.
+  const search = (q) => b.js(`(async()=>{const e=document.querySelector('#lib-search');e.value=${JSON.stringify(q)};e.dispatchEvent(new Event('input'));await new Promise(r=>setTimeout(r,250))})()`);
+  const nums = () => b.js(`[...document.querySelectorAll('.picked')].map(t=>t.dataset.n).join()`);
+  await search("link"); await click("#select-btn");
+  ok("select all counts the filtered ones", (await text("#select-all")) === "Select all (1)");
+  await click("#select-all"); ok("selects only the filtered", (await text("#select-count")) === "1 of 20" && (await text("#select-all")) === "Unselect all");
+  await search(""); ok("earlier pick kept", (await text("#select-all")) === "Select all (3)");
+  await click("#select-all"); ok("adds the rest", (await text("#select-count")) === "3 of 20" && (await nums()).split(",").sort().join() === "1,2,3");
+  await search("zzzz"); ok("nothing to select", await b.js(`document.querySelector('#select-all').disabled`));
+  await search(""); await click("#select-all"); ok("unselect all", (await nums()) === "" && await b.js(`document.querySelector('#select-send').disabled`));
+  await click("#select-cancel");
+
   fs.mkdirSync(path.join(tmp, "A/Zelda/BOTW"), { recursive: true }); fs.mkdirSync(path.join(tmp, "A/Kirby"));
   fs.copyFileSync(path.join(fx, "04F2F4A2D73880.bin"), path.join(tmp, "A/Zelda/BOTW/Link.bin")); fs.copyFileSync(path.join(fx, "King Dedede.bin"), path.join(tmp, "A/Kirby/D.bin"));
   execFileSync("ditto", ["-c", "-k", "--keepParent", path.join(tmp, "A"), path.join(tmp, "a.zip")]);

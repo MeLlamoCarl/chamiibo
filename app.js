@@ -2,7 +2,7 @@
    hand-off to the Chamiibo Ultra plugin by copy/paste. Nothing leaves the device. */
 (function () {
   "use strict";
-  const VERSION = "chamiibo-v25"; // keep equal to sw.js VERSION
+  const VERSION = "chamiibo-v26"; // keep equal to sw.js VERSION
   const C = window.ChamiiboCore;
   const API = "https://www.amiiboapi.org/api/amiibo/";
   const $ = (s) => document.querySelector(s);
@@ -128,6 +128,7 @@
 
   /* ---------- Amiibo (library + catalog in one list) ---------- */
   let selecting = false;
+  let shown = []; // dump ids of your amiibo that pass the current search and filters, in screen order
   const picked = new Set(); // dump ids in the order they were tapped
   let owned = new Set();
   let lib = [];
@@ -167,11 +168,13 @@
       ? `${items.length} amiibo · ${byModel.size} in your library` + (lib.length > byModel.size ? ` (${lib.length} dumps)` : "")
       : "Loading catalog…";
     $("#lib-empty").hidden = lib.length > 0;
+    shown = items.filter((e) => e.a).map((e) => e.a.id);
     $("#lib-grid").innerHTML = items.slice(0, 300).map((e) => {
       if (e.a) return `<button type="button" class="tile owned${picked.has(e.a.id) ? " picked" : ""}" data-id="${esc(e.a.id)}"${picked.has(e.a.id) ? ` data-n="${[...picked].indexOf(e.a.id) + 1}"` : ""}><div class="art"><img loading="lazy" src="${esc(e.i.image || imgUrl(e.a.model))}" alt="" onerror="this.outerHTML='<div class=ph>?</div>'"></div><div class="name">${esc(e.a.name)}${e.n > 1 ? ` <span class="dup">×${e.n}</span>` : ""}</div><div class="sub">${esc(e.i.amiiboSeries || "Unknown amiibo")}</div></button>`;
       return `<div class="tile dim"><div class="art"><img loading="lazy" src="${esc(e.i.image)}" alt=""></div><div class="name">${esc(e.i.name)}</div><div class="sub">${esc(e.i.amiiboSeries)}</div></div>`;
     }).join("") + (items.length > 300 ? `<p class="empty">Showing 300 of ${items.length}. Refine the search or filters.</p>`
       : items.length ? "" : `<p class="empty">No amiibo match these filters.</p>`);
+    if (selecting) renderPicks();
   }
 
   async function keys() {
@@ -363,7 +366,21 @@
     });
     $("#select-count").textContent = picked.size ? `${picked.size} of ${C.BATCH_MAX}` : "Tap amiibo in the order you will use them";
     $("#select-send").disabled = !picked.size;
+    const all = allShownPicked();
+    $("#select-all").textContent = all ? "Unselect all" : `Select all (${shown.length})`;
+    $("#select-all").disabled = !shown.length;
   }
+  // "All" means what the search and filters show, up to the batch limit.
+  const allShownPicked = () => shown.length > 0 && (shown.every((id) => picked.has(id)) || (picked.size >= C.BATCH_MAX && shown.some((id) => picked.has(id))));
+  $("#select-all").addEventListener("click", () => {
+    if (allShownPicked()) shown.forEach((id) => picked.delete(id));
+    else {
+      for (const id of shown) if (picked.size < C.BATCH_MAX) picked.add(id);
+      const left = shown.filter((id) => !picked.has(id)).length;
+      if (left) toast(`Limit of ${C.BATCH_MAX} reached: ${left} left out`);
+    }
+    renderPicks();
+  });
   $("#select-btn").addEventListener("click", () => setSelecting(!selecting));
   $("#select-cancel").addEventListener("click", () => setSelecting(false));
   document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => { if (selecting) setSelecting(false); }));
