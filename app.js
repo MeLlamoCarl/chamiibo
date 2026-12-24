@@ -2,7 +2,7 @@
    hand-off to the Chamiibo Ultra plugin by copy/paste. Nothing leaves the device. */
 (function () {
   "use strict";
-  const VERSION = "chamiibo-v24"; // keep equal to sw.js VERSION
+  const VERSION = "chamiibo-v25"; // keep equal to sw.js VERSION
   const C = window.ChamiiboCore;
   const API = "https://www.amiiboapi.org/api/amiibo/";
   const $ = (s) => document.querySelector(s);
@@ -127,6 +127,8 @@
   }
 
   /* ---------- Amiibo (library + catalog in one list) ---------- */
+  let selecting = false;
+  const picked = new Set(); // dump ids in the order they were tapped
   let owned = new Set();
   let lib = [];
   let collectionDefaulted = false;
@@ -166,7 +168,7 @@
       : "Loading catalog…";
     $("#lib-empty").hidden = lib.length > 0;
     $("#lib-grid").innerHTML = items.slice(0, 300).map((e) => {
-      if (e.a) return `<button type="button" class="tile owned" data-id="${esc(e.a.id)}"><div class="art"><img loading="lazy" src="${esc(e.i.image || imgUrl(e.a.model))}" alt="" onerror="this.outerHTML='<div class=ph>?</div>'"></div><div class="name">${esc(e.a.name)}${e.n > 1 ? ` <span class="dup">×${e.n}</span>` : ""}</div><div class="sub">${esc(e.i.amiiboSeries || "Unknown amiibo")}</div></button>`;
+      if (e.a) return `<button type="button" class="tile owned${picked.has(e.a.id) ? " picked" : ""}" data-id="${esc(e.a.id)}"${picked.has(e.a.id) ? ` data-n="${[...picked].indexOf(e.a.id) + 1}"` : ""}><div class="art"><img loading="lazy" src="${esc(e.i.image || imgUrl(e.a.model))}" alt="" onerror="this.outerHTML='<div class=ph>?</div>'"></div><div class="name">${esc(e.a.name)}${e.n > 1 ? ` <span class="dup">×${e.n}</span>` : ""}</div><div class="sub">${esc(e.i.amiiboSeries || "Unknown amiibo")}</div></button>`;
       return `<div class="tile dim"><div class="art"><img loading="lazy" src="${esc(e.i.image)}" alt=""></div><div class="name">${esc(e.i.name)}</div><div class="sub">${esc(e.i.amiiboSeries)}</div></div>`;
     }).join("") + (items.length > 300 ? `<p class="empty">Showing 300 of ${items.length}. Refine the search or filters.</p>`
       : items.length ? "" : `<p class="empty">No amiibo match these filters.</p>`);
@@ -261,12 +263,14 @@
   function askIdentify() {
     found = null;
     $("#id-text").value = ""; $("#id-error").hidden = true;
-    $("#id-ask").hidden = false; $("#id-result").hidden = true;
+    $("#id-ask").hidden = false; $("#id-result").hidden = $("#id-batch").hidden = true;
     if (!$("#identify").open) $("#identify").showModal();
   }
   async function identify(read) {
     try {
-      const { name, dump } = await read();
+      const src = await read();
+      if (src.batch) return await showBatch(src.batch);
+      const { name, dump } = src;
       C.fix(dump);
       const model = C.modelId(dump), i = info(model), k = await keys();
       let bad = null;
@@ -295,9 +299,83 @@
     } catch (e) { $("#id-error").textContent = e.message; $("#id-error").hidden = false; }
   }
   const fromCode = (text) => identify(() => {
-    try { return C.parsePayload(text); }
+    try {
+      const items = C.parseAny(text);
+      return items.length > 1 ? { batch: items } : items[0];
+    }
     catch (e) { throw e.name === "InvalidCharacterError" ? new Error("The code is incomplete: copy all of it") : /size/.test(e.message) ? new Error("The code is incomplete: copy all of it") : e; }
   });
+  /* Batch read by the plugin: one list, amiibo you lack come ticked. */
+  let batch = [];
+  async function showBatch(items) {
+    const k = await keys(); lib = await all();
+    batch = [];
+    for (const { name, dump } of items) {
+      C.fix(dump);
+      const model = C.modelId(dump), i = info(model), others = lib.filter((d) => d.model === model);
+      let bad = null;
+      if (k) try { await C.unlock(k, dump); } catch (e) { bad = e.message; }
+      const exact = others.some((d) => C.sameData(C.unb64(d.dump), dump));
+      const again = batch.some((x) => x.model === model); // e.g. a figure and its card in the same batch
+      const state = bad ? bad : exact ? "In your library" : others.length || again ? "Another dump of one you have" : "Not in your library";
+      batch.push({ name: i?.name || name, dump, model, state, can: !bad && !exact, on: !bad && !exact && !others.length && !again, isNew: !bad && !others.length && !again, series: i?.amiiboSeries, img: i?.image || imgUrl(model) });
+    }
+    const n = batch.filter((x) => x.isNew).length;
+    $("#ib-summary").textContent = `${batch.length} amiibo identified. ` + (n ? `You don't have ${n} of them yet. Add ${n === 1 ? "it" : "them"} to your library?` : "You already have all of them.");
+    $("#ib-list").innerHTML = batch.map((x, i) => `<li><label><img src="${esc(x.img)}" alt=""><span><b>${esc(x.name)}</b><small>${esc([x.series, x.state].filter(Boolean).join(" · "))}</small></span><input type="checkbox" data-i="${i}"${x.on ? " checked" : ""}${x.can ? "" : " disabled"}></label></li>`).join("");
+    renderBatchButton();
+    $("#id-ask").hidden = $("#id-result").hidden = true; $("#id-batch").hidden = false;
+  }
+  function renderBatchButton() {
+    const n = batch.filter((x) => x.on).length;
+    $("#ib-add").textContent = n ? `Add ${n} to library` : "Nothing selected";
+    $("#ib-add").disabled = !n;
+    $("#ib-add").hidden = !batch.some((x) => x.can);
+  }
+  $("#ib-list").addEventListener("change", (e) => { batch[e.target.dataset.i].on = e.target.checked; renderBatchButton(); });
+  $("#ib-add").addEventListener("click", async () => {
+    const r = await importDumps(batch.filter((x) => x.on).map((x) => ({ path: `${x.name.replace(/\//g, "-")}.bin`, bytes: x.dump })));
+    $("#identify").close(); await renderLibrary();
+    toast(r.errors.length ? r.errors[0].message : `${r.added + r.updated} added to your library`);
+  });
+
+  /* ---------- Select several and send them as a queue ---------- */
+  function setSelecting(on) {
+    selecting = on; if (!on) picked.clear();
+    $("#select-btn").setAttribute("aria-pressed", String(on));
+    document.body.classList.toggle("selecting", on);
+    $("#select-bar").hidden = !on;
+    renderPicks();
+  }
+  function togglePick(id) {
+    if (!picked.delete(id)) {
+      if (picked.size >= C.BATCH_MAX) return toast(`Up to ${C.BATCH_MAX} at a time`);
+      picked.add(id);
+    }
+    renderPicks();
+  }
+  function renderPicks() {
+    const order = [...picked];
+    document.querySelectorAll("#lib-grid .tile.owned").forEach((t) => {
+      const n = order.indexOf(t.dataset.id) + 1;
+      t.classList.toggle("picked", n > 0);
+      n ? (t.dataset.n = n) : delete t.dataset.n;
+    });
+    $("#select-count").textContent = picked.size ? `${picked.size} of ${C.BATCH_MAX}` : "Tap amiibo in the order you will use them";
+    $("#select-send").disabled = !picked.size;
+  }
+  $("#select-btn").addEventListener("click", () => setSelecting(!selecting));
+  $("#select-cancel").addEventListener("click", () => setSelecting(false));
+  document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => { if (selecting) setSelecting(false); }));
+  $("#select-send").addEventListener("click", async () => {
+    const items = [...picked].map((id) => lib.find((d) => d.id === id)).filter(Boolean).map((d) => ({ name: d.name, dump: C.unb64(d.dump) }));
+    if (!(await copy(C.batchPayload(items)))) return toast("Could not copy");
+    $("#sent-title").textContent = `${items.length} amiibo ready`;
+    $("#sent-list").innerHTML = items.map((i) => `<li>${esc(i.name)}</li>`).join("");
+    setSelecting(false);
+    $("#sent").showModal();
+  });
+
   $("#identify-btn").addEventListener("click", askIdentify);
   $("#id-again").addEventListener("click", askIdentify);
   $("#id-paste").addEventListener("click", async () => {
@@ -444,7 +522,7 @@
   wireFilters("lib", renderLibrary, "name-asc");
   $("#lib-search").addEventListener("input", renderLibrary);
   ["#lib-series", "#lib-game", "#lib-type", "#lib-folder", "#lib-collection", "#lib-sort"].forEach((id) => $(id).addEventListener("change", renderLibrary));
-  $("#lib-grid").addEventListener("click", (e) => { const t = e.target.closest(".tile.owned"); if (t) openSheet(t.dataset.id); });
+  $("#lib-grid").addEventListener("click", (e) => { const t = e.target.closest(".tile.owned"); if (t) selecting ? togglePick(t.dataset.id) : openSheet(t.dataset.id); });
   $("#sh-send").addEventListener("click", send);
   $("#sh-dump-list").addEventListener("click", async (e) => {
     const b = e.target.closest("button"); if (!b) return;

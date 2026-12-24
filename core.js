@@ -51,6 +51,27 @@
   /** Text pasted into the Chameleon Ultra GUI plugin. */
   const payload = (name, b) => `${PREFIX}|${String(name || "").replace(/\|/g, "/")}|${b64(b)}`;
 
+  /** Several amiibo in one text: CHAMIIBO2|count|name|base64|name|base64... Same format in plugin/src/amiibo.lua. */
+  const BATCH_MAX = 20;
+  const batchPayload = (items) => ["CHAMIIBO2", items.length, ...items.flatMap((i) => [String(i.name || "").replace(/\|/g, "/").trim() || "Amiibo", b64(i.dump)])].join("|");
+
+  /** Single code or batch -> [{ name, dump }]. */
+  function parseAny(text) {
+    text = String(text).trim();
+    if (!text.startsWith("CHAMIIBO2|")) return [parsePayload(text)];
+    const parts = text.split("|"), count = Number(parts[1]);
+    if (!Number.isInteger(count) || count < 1) throw new Error("Damaged code");
+    if (count > BATCH_MAX) throw new Error(`A batch can hold up to ${BATCH_MAX} amiibo`);
+    if (parts.length !== 2 + count * 2) throw new Error("The code is incomplete: copy all of it");
+    return Array.from({ length: count }, (_, i) => {
+      let dump;
+      try { dump = unb64(parts[3 + i * 2]); } catch { dump = []; }
+      if (dump.length !== SIZE) throw new Error("The code is incomplete: copy all of it");
+      check(dump);
+      return { name: parts[2 + i * 2], dump };
+    });
+  }
+
   function parsePayload(text) {
     const m = String(text).trim().match(/^(CHAMIIBO\d+)\|([^|]*)\|(.+)$/s);
     if (!m) throw new Error("Not a Chamiibo code");
@@ -186,5 +207,5 @@
     return d;
   }
 
-  global.ChamiiboCore = { SIZE, hex, fromHex, uid, pwd, normalize, check, pwdPackOk, fix, modelId, b64, unb64, payload, parsePayload, parseKeys, unlock, sameData, readZip, stripRoot, planImport };
+  global.ChamiiboCore = { SIZE, hex, fromHex, uid, pwd, normalize, check, pwdPackOk, fix, modelId, b64, unb64, payload, parsePayload, batchPayload, parseAny, BATCH_MAX, parseKeys, unlock, sameData, readZip, stripRoot, planImport };
 })(typeof window !== "undefined" ? window : globalThis);

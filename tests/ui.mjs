@@ -49,16 +49,33 @@ try {
   await click("#identify-btn"); await paste(C.payload("x", bad)); await b.until(`!document.querySelector('#id-result').hidden`);
   ok("corrupt dump flagged, cannot be added", /HMAC/.test(await text("#id-badges")) && await b.js(`document.querySelector('#id-add').hidden`)); await click("#identify .close");
 
+  // Batch from the plugin: Dedede is saved, Link and Mario are not.
+  const F = ["King Dedede_fixed.bin", "04F2F4A2D73880.bin", "Mario_04E3E2A2114A80.bin"].map((f) => new Uint8Array(fs.readFileSync(path.join(fx, f))));
+  const bcode = process.env.BATCH ? fs.readFileSync(process.env.BATCH, "utf8") : C.batchPayload(F.map((dump, i) => ({ name: "n" + i, dump })));
+  await click("#identify-btn"); await paste(bcode); await b.until(`!document.querySelector('#id-batch').hidden`);
+  ok("batch: suggests only the 2 missing", /don't have 2 of them/.test(await text("#ib-summary")) && (await text("#ib-add")) === "Add 2 to library"); await shot("batch");
+  await click("#ib-add"); await b.until(`!document.querySelector('#identify').open`); await sleep(300);
+  ok("batch: added", (await b.js(`__chamiibo.all().then(a=>a.length)`)) === 3);
+  // Queue: pick in a given order, check the copied text.
+  await click("#select-btn"); const ids = ["04F91A2A754C80", "04F2F4A2D73880", "04E3E2A2114A80"];
+  for (const id of ids) await click(`[data-id="${id}"]`);
+  ok("select: order badges", (await b.js(`${JSON.stringify(ids)}.map(i=>document.querySelector('[data-id="'+i+'"]').dataset.n).join()`)) === "1,2,3"); await shot("select");
+  await click("#select-send"); await b.until(`document.querySelector('#sent').open`); await shot("sent");
+  const q = await b.js(`navigator.clipboard.readText()`), qi = C.parseAny(q);
+  ok("queue code keeps the order and the bytes", qi.length === 3 && qi.every((x, i) => C.b64(x.dump) === C.b64(F[i])));
+  if (process.env.QUEUE_OUT) fs.writeFileSync(process.env.QUEUE_OUT, q);
+  await b.js(`document.querySelector('#sent').close()`); ok("selection cleared", await b.js(`document.querySelector('#select-bar').hidden && !document.querySelector('.picked')`));
+
   fs.mkdirSync(path.join(tmp, "A/Zelda/BOTW"), { recursive: true }); fs.mkdirSync(path.join(tmp, "A/Kirby"));
   fs.copyFileSync(path.join(fx, "04F2F4A2D73880.bin"), path.join(tmp, "A/Zelda/BOTW/Link.bin")); fs.copyFileSync(path.join(fx, "King Dedede.bin"), path.join(tmp, "A/Kirby/D.bin"));
   execFileSync("ditto", ["-c", "-k", "--keepParent", path.join(tmp, "A"), path.join(tmp, "a.zip")]);
   const zip = async () => { await b.files("#import", [path.join(tmp, "a.zip")]); await b.until(`document.querySelector('#report').open`); const t = await b.js(`[...document.querySelectorAll('#rep-counts b')].map(x=>x.textContent).join()`); await b.js(`document.querySelector('#report').close()`); return t; };
-  ok("zip: 1 new, 1 already there", (await zip()) === "1,0,1,0"); ok("zip again: no duplicates", (await zip()) === "0,0,2,0");
+  ok("zip: finds the ones already there", (await zip()) === "0,0,2,0"); ok("zip again: no duplicates", (await zip()) === "0,0,2,0");
   ok("folders with parents", (await b.js(`[...document.querySelectorAll('#lib-folder option')].map(o=>o.value).join()`)) === ",Kirby,Zelda,Zelda/BOTW");
   await b.js(`navigator.serviceWorker.ready.then(()=>1)`); await load(); await sleep(1000);
   ok("reload starts on In library", (await b.js(`document.querySelector('#lib-collection').value`)) === "owned");
   srv.close(); await b.cdp("Page.reload"); await sleep(2000);
-  ok("works offline", /2 in your library/.test(await text("#lib-status")));
+  ok("works offline", /3 in your library/.test(await text("#lib-status")));
   ok("no JS errors", b.errors.length === 0); if (b.errors.length) console.log(b.errors);
 } catch (e) { fail++; console.log("FAIL", e.message, b.errors); }
 finally { await b.close(); srv.close(); fs.rmSync(tmp, { recursive: true }); }

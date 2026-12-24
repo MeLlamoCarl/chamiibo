@@ -40,6 +40,7 @@
       </div>
       <div class="filter-bar">
         <select id="lib-game" aria-label="Game series"><option value="">All games</option></select>
+        <button id="select-btn" class="btn filter-btn" type="button" aria-pressed="false">Select</button>
         <button id="lib-filter-btn" class="btn filter-btn" type="button" aria-expanded="false" aria-controls="lib-filters">Filters<span id="lib-filter-count" class="filter-count" hidden></span></button>
       </div>
       <div id="lib-filters" class="filter-drawer" hidden>
@@ -143,13 +144,19 @@
           <li>In Chameleon Ultra GUI run Plugins → <b>Chamiibo Ultra</b> → <b>Identify an amiibo</b> (plugin 0.3 or newer)</li>
           <li>Place it flat on the Chameleon</li>
           <li>Pick <b>Get the code for the Chamiibo web app</b> and copy all the text</li>
-        </ol></div>
+        </ol><p class="small muted">Many to read? Run <b>Identify several amiibo</b> (plugin 0.4): up to 20 in one code.</p></div>
         <div class="stack">
           <button id="id-paste" class="btn primary wide" type="button">Paste code</button>
           <textarea id="id-text" rows="2" placeholder="Or paste it here" aria-label="Amiibo code" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
           <label class="btn ghost">Identify a .bin file<input id="id-file" type="file" accept=".bin,application/octet-stream" hidden></label>
         </div>
         <p id="id-error" class="error" role="alert" hidden></p>
+      </div>
+      <div id="id-batch" hidden>
+        <p id="ib-summary" class="suggest"></p>
+        <ul id="ib-list" class="picks"></ul>
+        <button id="ib-add" class="btn primary wide" type="button"></button>
+        <div class="row"><button class="btn ghost" value="close">Not now</button></div>
       </div>
       <div id="id-result" hidden>
         <img id="id-img" alt="">
@@ -161,6 +168,20 @@
         <button id="id-open" class="btn primary wide" type="button">Open in library</button>
         <div class="row"><button id="id-skip" class="btn ghost" value="close">Not now</button><button id="id-again" class="btn ghost" type="button">Identify another</button></div>
       </div>
+    </form>
+  </dialog>
+  <div id="select-bar" class="select-bar" hidden>
+    <span id="select-count"></span>
+    <button id="select-cancel" class="btn ghost" type="button">Cancel</button>
+    <button id="select-send" class="btn primary" type="button">Send to Chameleon</button>
+  </div>
+  <dialog id="sent">
+    <form method="dialog" class="sheet">
+      <h2 id="sent-title"></h2>
+      <ol id="sent-list" class="sent-list"></ol>
+      <div class="steps"><p><b>Copied.</b> Now in Chameleon Ultra GUI:</p>
+        <ol><li>Plugins → <b>Chamiibo Ultra</b> (0.4 or newer) → <b>Use several amiibo in turn</b></li><li>Paste and pick a slot</li><li>After using each one tap <b>OK</b> to get the next</li></ol></div>
+      <button class="btn primary wide" value="close">Done</button>
     </form>
   </dialog>
   <dialog id="report">

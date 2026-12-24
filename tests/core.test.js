@@ -35,6 +35,16 @@ const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
     const out = cp.execFileSync("lua", ["-e", lua], { input: p }).toString();
     if (out !== "King Dedede|" + C.hex(b)) throw Error("lua disagrees");
   });
+  await t("batch: JS and Lua agree, cut text rejected", () => {
+    const items = [["Dedede | x", "King Dedede_fixed.bin"], ["Pokémon", "04F2F4A2D73880.bin"]].map(([name, f]) => ({ name, dump: rd(f) }));
+    const code = C.batchPayload(items), back = C.parseAny(code);
+    if (back.length !== 2 || back[0].name !== "Dedede / x" || !same(back[1].dump, items[1].dump)) throw Error("round trip");
+    const plugin = path.resolve(__dirname, "../../ChamiiboUltra/plugin/src/amiibo.lua");
+    const out = cp.execFileSync("lua", ["-e", `local a=dofile(${JSON.stringify(plugin)}) io.write(a.make_batch(assert(a.parse_any(io.read("a")))))`], { input: code }).toString();
+    if (out !== code) throw Error("lua disagrees");
+    for (const n of [12, 500, 1000, code.length - 4]) { let ok = false; try { C.parseAny(code.slice(0, n)); ok = true; } catch {} if (ok) throw Error("cut at " + n); }
+    if (C.parseAny(C.payload("a", items[0].dump)).length !== 1) throw Error("single");
+  });
   await t("sw.js is not empty and matches the app version", () => {
     const v = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8").match(/const VERSION = "(.+?)"/)?.[1];
     if (!v("sw.js") || v("sw.js") !== v("app.js")) throw Error(`${v("sw.js")} vs ${v("app.js")}`);
