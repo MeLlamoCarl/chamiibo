@@ -35,5 +35,37 @@ const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
     const out = cp.execFileSync("lua", ["-e", lua], { input: p }).toString();
     if (out !== "King Dedede|" + C.hex(b)) throw Error("lua disagrees");
   });
+  await t("sw.js is not empty and matches the app version", () => {
+    const v = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8").match(/const VERSION = "(.+?)"/)?.[1];
+    if (!v("sw.js") || v("sw.js") !== v("app.js")) throw Error(`${v("sw.js")} vs ${v("app.js")}`);
+  });
+  await t("zip: folders, accents, root folder, junk entries", async () => {
+    const tmp = fs.mkdtempSync(path.join(require("os").tmpdir(), "chz-"));
+    const put = (p, b) => { const f = path.join(tmp, "Mis amiibo", p); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, b); };
+    put("Pokémon/Kirby/King Dedede.bin", rd("King Dedede.bin")); put("Zelda/Link.bin", rd("04F2F4A2D73880.bin"));
+    put("suelto.bin", rd("Mario_04E3E2A2114A80.bin")); put("Zelda/foto.png", "x"); put("Zelda/._Link.bin", "x"); put("big.bin", Buffer.alloc(2048));
+    for (const flag of ["-9", "-0"]) { // deflated and stored
+      const out = path.join(tmp, `t${flag}.zip`);
+      cp.execFileSync("zip", ["-rq", flag, out, "Mis amiibo"], { cwd: tmp });
+      const got = await C.readZip(fs.readFileSync(out)), by = Object.fromEntries(got.map((f) => [f.path, f]));
+      if (Object.keys(by).sort().join("|") !== "Pokémon/Kirby/King Dedede.bin|Zelda/Link.bin|big.bin|suelto.bin") throw Error(Object.keys(by).join("|"));
+      if (!same(by["Pokémon/Kirby/King Dedede.bin"].bytes, rd("King Dedede.bin"))) throw Error("bytes differ");
+      if (!/2048/.test(by["big.bin"].error)) throw Error("big file accepted");
+    }
+    const z = fs.readFileSync(path.join(tmp, "t-9.zip"));
+    for (const bad of [z.subarray(0, 300), Buffer.from("hello")]) { try { await C.readZip(bad); throw Error("accepted"); } catch (e) { if (!/ZIP/.test(e.message)) throw e; } }
+    fs.rmSync(tmp, { recursive: true });
+  });
+  await t("import plan: same, updated, variant, UID clash", () => {
+    const a = C.normalize(rd("King Dedede_fixed.bin")), u = C.hex(C.uid(a)), b = a.slice(); b[0xb0] ^= 1;
+    const saved = [{ id: u, model: C.modelId(a), bytes: a, path: "K/a.bin" }];
+    const is = (r, action, re) => { if (r.action !== action || !re.test(r.id)) throw Error(JSON.stringify(r)); };
+    is(C.planImport([], a, "K/a.bin"), "add", /^\w{14}$/);
+    is(C.planImport(saved, C.normalize(rd("King Dedede.bin")), "other.bin"), "same", /^\w{14}$/); // only PWD/PACK differ
+    is(C.planImport(saved, b, "K/a.bin"), "update", /^\w{14}$/);
+    is(C.planImport(saved, b, "K/b.bin"), "add", /^\w{14}-\w{8}$/);
+    const other = a.slice(); other[0x54] ^= 1;
+    is(C.planImport(saved, other, "K/a.bin"), "add", /-\w{8}$/);
+  });
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

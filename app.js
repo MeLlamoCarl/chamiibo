@@ -2,7 +2,7 @@
    hand-off to the Chamiibo Ultra plugin by copy/paste. Nothing leaves the device. */
 (function () {
   "use strict";
-  const VERSION = "chamiibo-v21"; // keep equal to sw.js VERSION
+  const VERSION = "chamiibo-v23"; // keep equal to sw.js VERSION
   const C = window.ChamiiboCore;
   const API = "https://www.amiiboapi.org/api/amiibo/";
   const $ = (s) => document.querySelector(s);
@@ -118,6 +118,14 @@
     });
   }
 
+  /** Every folder of a tile's dumps plus the parents, so picking "Zelda" also covers "Zelda/BOTW". */
+  function folderKeys(dumps) {
+    const out = new Set();
+    for (const d of dumps) { const p = folderOf(d).split("/"); p.forEach((_, i) => out.add(p.slice(0, i + 1).join("/"))); }
+    out.delete("");
+    return [...out];
+  }
+
   /* ---------- Amiibo (library + catalog in one list) ---------- */
   let owned = new Set();
   let lib = [];
@@ -130,7 +138,7 @@
     if (!collectionDefaulted && lib.length) { $("#lib-collection").value = "owned"; collectionDefaulted = true; }
     const q = $("#lib-search").value.trim().toLowerCase();
     const sort = $("#lib-sort").value;
-    const active = ["#lib-series", "#lib-game", "#lib-type", "#lib-collection"].filter((id) => $(id).value).length + (sort !== "name-asc" ? 1 : 0);
+    const active = ["#lib-series", "#lib-game", "#lib-type", "#lib-folder", "#lib-collection"].filter((id) => $(id).value).length + (sort !== "name-asc" ? 1 : 0);
     updateFilterBadge("lib", active);
     // One entry per saved dump, plus every catalog amiibo you do not have yet.
     // Several dumps of the same amiibo (different UIDs) show as one tile with a count.
@@ -138,14 +146,16 @@
     for (const d of lib) { const g = byModel.get(d.model); g ? g.push(d) : byModel.set(d.model, [d]); }
     const entries = [...byModel.values()].map((g) => {
       g.sort((x, y) => (y.verified ? 1 : 0) - (x.verified ? 1 : 0) || (y.added || 0) - (x.added || 0));
-      return { a: g[0], n: g.length, i: info(g[0].model) || {} };
+      return { a: g[0], n: g.length, folders: folderKeys(g), i: info(g[0].model) || {} };
     });
     if (catalog) for (const [m, i] of catalog) if (!owned.has(m)) entries.push({ a: null, i, m });
+    $("#lib-folder-field").hidden = !lib.some(folderOf);
     const coll = (e) => (e.a ? ["owned", e.a.verified ? "verified" : "unverified"] : ["missing"]);
     const items = facetRender(entries, [
       { sel: "#lib-series", all: "All series", keys: (e) => one(e.i.amiiboSeries), test: (e, v) => e.i.amiiboSeries === v, api: cats?.series },
       { sel: "#lib-game", all: "All games", keys: (e) => one(e.i.gameSeries), test: (e, v) => e.i.gameSeries === v, api: cats?.games },
       { sel: "#lib-type", all: "All types", keys: (e) => one(e.i.type), test: (e, v) => e.i.type === v, api: cats?.types },
+      { sel: "#lib-folder", all: "All folders", keys: (e) => e.folders || [], test: (e, v) => !!e.folders?.includes(v) },
       { sel: "#lib-collection", all: "All", fixed: [["owned", "In library"], ["verified", "In library · verified"], ["unverified", "In library · not verified"], ["missing", "Not in library"]],
         keys: coll, test: (e, v) => coll(e).includes(v) },
     ], (e) => !q || `${e.a?.name || ""} ${e.i.name || ""} ${e.i.character || ""} ${e.i.amiiboSeries || ""} ${e.i.gameSeries || ""}`.toLowerCase().includes(q));
@@ -167,28 +177,144 @@
     try { return k ? C.parseKeys(k) : null; } catch { return null; }
   }
 
-  async function addDump(bytes, fileName) {
-    const b = C.normalize(bytes); C.check(b);
-    const fixed = C.fix(b);
-    let verified = null;
-    const k = await keys();
-    if (k) { await C.unlock(k, b); verified = true; } // throws on bad HMAC
-    const model = C.modelId(b);
-    const uidHex = C.hex(C.uid(b));
-    const name = info(model)?.name || fileName.replace(/\.bin$/i, "");
-    await put({ id: uidHex, name, model, dump: C.b64(b), fixed, verified, added: Date.now() });
-    return { name, fixed, verified };
+  const uidOf = (a) => a.id.slice(0, 14); // variants that share a UID have ids like UID-hash
+  const uidText = (a) => C.hex(C.fromHex(uidOf(a)), " ");
+  const folderOf = (a) => (a.path && a.path.includes("/") ? a.path.slice(0, a.path.lastIndexOf("/")) : "");
+
+  /** Imports [{ path, bytes }] in one transaction. Importing the same files again changes nothing. */
+  async function importDumps(files, onProgress) {
+    const res = { added: 0, updated: 0, same: 0, errors: [] };
+    const k = await keys(), byUid = new Map(), changed = new Map(), seen = new Set();
+    for (const a of await all()) {
+      const u = uidOf(a), rec = { ...a, bytes: C.unb64(a.dump) };
+      byUid.has(u) ? byUid.get(u).push(rec) : byUid.set(u, [rec]);
+    }
+    let n = 0;
+    for (const f of files) {
+      if (++n % 50 === 0) { onProgress?.(n, files.length); await new Promise((r) => setTimeout(r)); }
+      try {
+        if (f.error) throw new Error(f.error);
+        const b = C.normalize(f.bytes); C.check(b);
+        const fixed = C.fix(b);
+        if (k) await C.unlock(k, b); // throws on bad HMAC
+        const u = C.hex(C.uid(b)), group = byUid.get(u) || [];
+        const plan = C.planImport(group, b, f.path);
+        let rec = group.find((r) => r.id === plan.id);
+        if (plan.action === "same") {
+          res.same++;
+          // The file moved to another folder in the ZIP: follow it (first copy wins within one import).
+          const follow = f.path.includes("/") && rec.path !== f.path && !seen.has(rec.id);
+          seen.add(rec.id);
+          if (!follow && (rec.verified || !k)) continue;
+          if (follow) rec.path = f.path;
+          if (k) rec.verified = true;
+        } else {
+          const model = C.modelId(b);
+          const data = { model, dump: C.b64(b), bytes: b, fixed, verified: k ? true : null, path: f.path };
+          if (rec) { Object.assign(rec, data); res.updated++; }
+          else {
+            const base = f.path.split("/").pop().replace(/\.bin$/i, "");
+            rec = { id: plan.id, name: info(model)?.name || base, added: Date.now(), ...data };
+            group.push(rec); byUid.set(u, group); res.added++;
+          }
+          seen.add(rec.id);
+        }
+        changed.set(rec.id, rec);
+      } catch (e) { res.errors.push({ path: f.path, message: e.message }); }
+    }
+    await tx("amiibo", "readwrite", (s) => { for (const { bytes, ...a } of changed.values()) s.put(a); });
+    return res;
   }
 
   async function onImport(files) {
-    let ok = 0; const errs = [];
+    const list = [], bad = [];
     for (const f of files) {
-      try { await addDump(new Uint8Array(await f.arrayBuffer()), f.name); ok++; }
-      catch (e) { errs.push(`${f.name}: ${e.message}`); }
+      try {
+        const bytes = new Uint8Array(await f.arrayBuffer());
+        const zip = /\.zip$/i.test(f.name) || (bytes[0] === 0x50 && bytes[1] === 0x4b);
+        if (zip) { toast(`Opening ${f.name}…`); list.push(...await C.readZip(bytes)); }
+        else list.push({ path: f.name, bytes });
+      } catch (e) { bad.push({ path: f.name, message: e.message }); }
     }
-    await renderLibrary(); renderCatalog();
-    toast(errs.length ? `${ok} imported · ${errs.length} failed: ${errs[0]}` : `${ok} amiibo imported`);
+    if (!list.length && !bad.length) return toast("No .bin files in that ZIP");
+    let res;
+    try { res = await importDumps(list, (n, t) => toast(`Importing ${n} of ${t}…`)); }
+    catch (e) { return toast(`Import failed: ${e?.message || e}`); }
+    res.errors.unshift(...bad);
+    await renderLibrary();
+    if (list.length === 1 && !res.errors.length) return toast(res.same ? "Already in your library" : res.updated ? "Amiibo updated" : "Amiibo imported");
+    showReport(res);
   }
+
+  function showReport(r) {
+    $("#rep-counts").innerHTML = [[r.added, "new"], [r.updated, "updated"], [r.same, "unchanged"], [r.errors.length, "skipped"]]
+      .map(([n, l]) => `<li><b>${n}</b><span>${l}</span></li>`).join("");
+    $("#rep-skipped").hidden = !r.errors.length;
+    $("#rep-skipped").open = false;
+    $("#rep-list").innerHTML = r.errors.slice(0, 200).map((e) => `<li><b>${esc(e.path)}</b> ${esc(e.message)}</li>`).join("");
+    $("#toast").classList.remove("show");
+    $("#report").showModal();
+  }
+
+  /* ---------- Identify (code read by the plugin, or a .bin file) ---------- */
+  let found = null; // { name, dump, id } shown in the dialog
+  function askIdentify() {
+    found = null;
+    $("#id-text").value = ""; $("#id-error").hidden = true;
+    $("#id-ask").hidden = false; $("#id-result").hidden = true;
+    if (!$("#identify").open) $("#identify").showModal();
+  }
+  async function identify(read) {
+    try {
+      const { name, dump } = await read();
+      C.fix(dump);
+      const model = C.modelId(dump), i = info(model), k = await keys();
+      let bad = null;
+      if (k) try { await C.unlock(k, dump); } catch (e) { bad = e.message; }
+      lib = await all();
+      const others = lib.filter((d) => d.model === model);
+      const exact = others.find((d) => C.sameData(C.unb64(d.dump), dump));
+      found = { name: i?.name || name, dump, id: exact?.id };
+      $("#id-img").src = i?.image || imgUrl(model);
+      $("#id-img").hidden = !i;
+      $("#id-name").textContent = found.name;
+      $("#id-meta").textContent = [i?.amiiboSeries, i && i.gameSeries !== i.amiiboSeries && i.gameSeries, i?.type, !i && `Unknown model ${model}`, `UID ${C.hex(C.uid(dump), " ")}`].filter(Boolean).join(" · ");
+      const badge = (cls, text) => `<span class="badge ${cls}">${esc(text)}</span>`;
+      $("#id-badges").innerHTML = (k ? (bad ? badge("bad", bad) : badge("ok", "Verified with keys")) : "") +
+        (exact ? badge("ok", "In your library") : others.length ? badge("", `You have ${others.length} other dump${others.length > 1 ? "s" : ""} of it`) : badge("", "Not in your library"));
+      $("#id-add").hidden = !!exact || !!bad;
+      $("#id-open").hidden = !exact;
+      $("#id-ask").hidden = true; $("#id-result").hidden = false;
+    } catch (e) { $("#id-error").textContent = e.message; $("#id-error").hidden = false; }
+  }
+  const fromCode = (text) => identify(() => {
+    try { return C.parsePayload(text); }
+    catch (e) { throw e.name === "InvalidCharacterError" ? new Error("The code is incomplete: copy all of it") : /size/.test(e.message) ? new Error("The code is incomplete: copy all of it") : e; }
+  });
+  $("#identify-btn").addEventListener("click", askIdentify);
+  $("#id-again").addEventListener("click", askIdentify);
+  $("#id-paste").addEventListener("click", async () => {
+    let text;
+    try { text = await navigator.clipboard.readText(); } catch { return $("#id-text").focus(); } // no permission: paste by hand
+    await fromCode(text);
+  });
+  $("#id-text").addEventListener("input", (e) => { if (e.target.value.trim()) fromCode(e.target.value); });
+  $("#id-file").addEventListener("change", (e) => {
+    const f = e.target.files[0]; e.target.value = "";
+    if (f) identify(async () => { const dump = C.normalize(await f.arrayBuffer()); C.check(dump); return { name: f.name.replace(/\.bin$/i, ""), dump }; });
+  });
+  $("#id-add").addEventListener("click", async () => {
+    const r = await importDumps([{ path: `${found.name.replace(/\//g, "-")}.bin`, bytes: found.dump }]);
+    if (r.errors.length) return toast(r.errors[0].message);
+    await renderLibrary();
+    toast(r.updated ? "Saved dump updated" : "Added to your library");
+    openFound();
+  });
+  function openFound() {
+    const d = lib.find((x) => x.model === C.modelId(found.dump) && C.sameData(C.unb64(x.dump), found.dump));
+    $("#identify").close(); if (d) openSheet(d.id);
+  }
+  $("#id-open").addEventListener("click", openFound);
 
   /* ---------- Detail sheet ---------- */
   let current = null;
@@ -197,7 +323,7 @@
     const i = info(current.model);
     $("#sh-img").src = i?.image || imgUrl(current.model);
     $("#sh-name").textContent = current.name;
-    $("#sh-meta").textContent = [i?.amiiboSeries, i?.type, `UID ${C.hex(C.fromHex(current.id), " ")}`].filter(Boolean).join(" · ");
+    $("#sh-meta").textContent = [i?.amiiboSeries, i?.type, folderOf(current), `UID ${uidText(current)}`].filter(Boolean).join(" · ");
     $("#sh-badges").innerHTML =
       (current.verified ? `<span class="badge ok">Verified with keys</span>` : `<span class="badge">Not verified</span>`) +
       (current.fixed ? `<span class="badge warn">Password fixed</span>` : "");
@@ -216,8 +342,8 @@
       const on = d.id === current.id;
       const when = d.added ? new Date(d.added).toLocaleDateString() : "";
       return `<li class="${on ? "on" : ""}"><button class="pick" value="" data-id="${esc(d.id)}">` +
-        `<span class="uid">${esc(C.hex(C.fromHex(d.id), " "))}</span>` +
-        `<span class="dmeta">${esc(d.name)}${when ? " · " + esc(when) : ""}${d.verified ? " · verified" : ""}</span></button>` +
+        `<span class="uid">${esc(uidText(d))}</span>` +
+        `<span class="dmeta">${esc(d.path || d.name)}${when ? " · " + esc(when) : ""}${d.verified ? " · verified" : ""}</span></button>` +
         `<button class="rm" value="" data-id="${esc(d.id)}" aria-label="Delete this dump">×</button></li>`;
     }).join("");
   }
@@ -310,7 +436,7 @@
   }
   wireFilters("lib", renderLibrary, "name-asc");
   $("#lib-search").addEventListener("input", renderLibrary);
-  ["#lib-series", "#lib-game", "#lib-type", "#lib-collection", "#lib-sort"].forEach((id) => $(id).addEventListener("change", renderLibrary));
+  ["#lib-series", "#lib-game", "#lib-type", "#lib-folder", "#lib-collection", "#lib-sort"].forEach((id) => $(id).addEventListener("change", renderLibrary));
   $("#lib-grid").addEventListener("click", (e) => { const t = e.target.closest(".tile.owned"); if (t) openSheet(t.dataset.id); });
   $("#sh-send").addEventListener("click", send);
   $("#sh-dump-list").addEventListener("click", async (e) => {
@@ -318,12 +444,12 @@
     e.preventDefault();
     if (b.classList.contains("pick")) { openSheet(b.dataset.id); return; }
     const d = lib.find((x) => x.id === b.dataset.id);
-    if (d && confirm(`Delete dump ${C.hex(C.fromHex(d.id), " ")}?`)) { await deleteDumps([d.id]); toast("Dump deleted"); }
+    if (d && confirm(`Delete dump ${uidText(d)}?`)) { await deleteDumps([d.id]); toast("Dump deleted"); }
   });
   $("#sh-keep").addEventListener("click", async (e) => {
     e.preventDefault();
     const extra = lib.filter((d) => d.model === current.model && d.id !== current.id).map((d) => d.id);
-    if (extra.length && confirm(`Delete the other ${extra.length} dump(s) of this amiibo and keep UID ${C.hex(C.fromHex(current.id), " ")}?`)) {
+    if (extra.length && confirm(`Delete the other ${extra.length} dump(s) of this amiibo and keep UID ${uidText(current)}?`)) {
       await deleteDumps(extra); toast(`${extra.length} dump(s) deleted`);
     }
   });
@@ -386,5 +512,5 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController) location.reload(); });
   }
   renderLibrary(); renderKeys(); renderStorage(); loadCatalog();
-  window.__chamiibo = { addDump, all, renderLibrary }; // test hook
+  window.__chamiibo = { importDumps, onImport, all, renderLibrary }; // test hook
 })();
