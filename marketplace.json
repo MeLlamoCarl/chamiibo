@@ -3,6 +3,6 @@
   "version": 1,
   "name": "Chamiibo",
   "plugins": [
-    {"id": "chamiibo-ultra", "path": "plugin/chamiibo-ultra.plugin.json", "version": "0.5.0", "author": "MeLlamoCarl"}
+    {"id": "chamiibo-ultra", "path": "plugin/chamiibo-ultra.plugin.json", "version": "0.5.1", "author": "MeLlamoCarl"}
   ]
 }
