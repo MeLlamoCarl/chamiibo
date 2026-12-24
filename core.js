@@ -52,7 +52,7 @@
   const payload = (name, b) => `${PREFIX}|${String(name || "").replace(/\|/g, "/")}|${b64(b)}`;
 
   /** Several amiibo in one text: CHAMIIBO2|count|name|base64|name|base64... Same format in plugin/src/amiibo.lua. */
-  const BATCH_MAX = 20;
+  const BATCH_MAX = 50;
   const batchPayload = (items) => ["CHAMIIBO2", items.length, ...items.flatMap((i) => [String(i.name || "").replace(/\|/g, "/").trim() || "Amiibo", b64(i.dump)])].join("|");
 
   /** Single code or batch -> [{ name, dump }]. */

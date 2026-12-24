@@ -71,9 +71,9 @@ try {
   const nums = () => b.js(`[...document.querySelectorAll('.picked')].map(t=>t.dataset.n).join()`);
   await search("link"); await click("#select-btn");
   ok("select all counts the filtered ones", (await text("#select-all")) === "Select all (1)");
-  await click("#select-all"); ok("selects only the filtered", (await text("#select-count")) === "1 of 20" && (await text("#select-all")) === "Unselect all");
+  await click("#select-all"); ok("selects only the filtered", (await text("#select-count")) === "1 of 50" && (await text("#select-all")) === "Unselect all");
   await search(""); ok("earlier pick kept", (await text("#select-all")) === "Select all (3)");
-  await click("#select-all"); ok("adds the rest", (await text("#select-count")) === "3 of 20" && (await nums()).split(",").sort().join() === "1,2,3");
+  await click("#select-all"); ok("adds the rest", (await text("#select-count")) === "3 of 50" && (await nums()).split(",").sort().join() === "1,2,3");
   await search("zzzz"); ok("nothing to select", await b.js(`document.querySelector('#select-all').disabled`));
   await search(""); await click("#select-all"); ok("unselect all", (await nums()) === "" && await b.js(`document.querySelector('#select-send').disabled`));
   await click("#select-cancel");
