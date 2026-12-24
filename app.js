@@ -2,7 +2,7 @@
    hand-off to the Chamiibo Ultra plugin by copy/paste. Nothing leaves the device. */
 (function () {
   "use strict";
-  const VERSION = "chamiibo-v23"; // keep equal to sw.js VERSION
+  const VERSION = "chamiibo-v24"; // keep equal to sw.js VERSION
   const C = window.ChamiiboCore;
   const API = "https://www.amiiboapi.org/api/amiibo/";
   const $ = (s) => document.querySelector(s);
@@ -282,7 +282,14 @@
       const badge = (cls, text) => `<span class="badge ${cls}">${esc(text)}</span>`;
       $("#id-badges").innerHTML = (k ? (bad ? badge("bad", bad) : badge("ok", "Verified with keys")) : "") +
         (exact ? badge("ok", "In your library") : others.length ? badge("", `You have ${others.length} other dump${others.length > 1 ? "s" : ""} of it`) : badge("", "Not in your library"));
-      $("#id-add").hidden = !!exact || !!bad;
+      const canAdd = !exact && !bad;
+      $("#id-suggest").hidden = !canAdd;
+      $("#id-suggest").textContent = others.length
+        ? "You already have this amiibo. This is a different dump of it: keep it too?"
+        : "You don't have this amiibo yet. Add it to your library?";
+      $("#id-add").textContent = others.length ? "Add this dump too" : "Add to library";
+      $("#id-add").classList.toggle("primary", !others.length);
+      $("#id-add").hidden = $("#id-skip").hidden = !canAdd;
       $("#id-open").hidden = !exact;
       $("#id-ask").hidden = true; $("#id-result").hidden = false;
     } catch (e) { $("#id-error").textContent = e.message; $("#id-error").hidden = false; }

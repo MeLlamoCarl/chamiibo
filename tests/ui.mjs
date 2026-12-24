@@ -26,9 +26,14 @@ try {
   await paste(code); await b.until(`!document.querySelector('#id-result').hidden`);
   ok("identified by name", (await text("#id-name")) === "King Dedede" && /04 F9 1A 2A 75 4C 80/.test(await text("#id-meta")));
   ok("reported as new", /Not in your library/.test(await text("#id-badges"))); await shot("identify-result");
+  ok("suggests adding it", /don't have this amiibo yet/.test(await text("#id-suggest")) && (await text("#id-add")) === "Add to library");
+  await click("#id-skip"); ok("Not now adds nothing", (await b.js(`__chamiibo.all().then(a=>a.length)`)) === 0 && !(await b.js(`document.querySelector('#identify').open`)));
+  await click("#identify-btn"); await paste(code); await b.until(`!document.querySelector('#id-result').hidden`);
   await click("#id-add"); await b.until(`document.querySelector('#sheet').open`);
   ok("added and opened", (await text("#sh-name")) === "King Dedede"); await click("#sheet .close");
   await click("#identify-btn"); await paste(code); await b.until(`!document.querySelector('#id-result').hidden`);
+  ok("no suggestion when saved", await b.js(`document.querySelector('#id-suggest').hidden && document.querySelector('#id-skip').hidden`));
+  ok("saved dump == figure", (await b.js(`__chamiibo.all().then(a=>a[0].dump)`)) === C.b64(dd));
   ok("second time: in library", /In your library/.test(await text("#id-badges")) && await b.js(`document.querySelector('#id-add').hidden && !document.querySelector('#id-open').hidden`));
   await b.cdp("Page.bringToFront"); await b.cdp("Emulation.setFocusEmulationEnabled", { enabled: true });
   await b.cdp("Browser.grantPermissions", { permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"] });
@@ -36,6 +41,9 @@ try {
   await b.until(`!document.querySelector('#id-result').hidden`, 5000); ok("Paste button", true);
   await click("#id-again"); await b.files("#id-file", [path.join(fx, "Mario_04E3E2A2114A80.bin")]); await b.until(`!document.querySelector('#id-result').hidden`);
   ok(".bin identified", /Mario/.test(await text("#id-name"))); await click("#identify .close");
+  const other = C.normalize(fs.readFileSync(path.join(fx, "King Dedede_fixed_043AD5622F6480.bin")));
+  await click("#identify-btn"); await paste(C.payload("x", other)); await b.until(`!document.querySelector('#id-result').hidden`);
+  ok("other dump of an owned amiibo", /different dump/.test(await text("#id-suggest")) && (await text("#id-add")) === "Add this dump too"); await click("#identify .close");
   await b.files("#keys-file", [path.join(fx, "key_retail.bin")]); await b.until(`/loaded on/.test(document.querySelector('#keys-status').textContent)`);
   const bad = dd.slice(); bad[0xb0] ^= 1;
   await click("#identify-btn"); await paste(C.payload("x", bad)); await b.until(`!document.querySelector('#id-result').hidden`);

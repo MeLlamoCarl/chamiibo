@@ -580,3 +580,4 @@ dialog::backdrop {
   .bar input[type="search"] { flex: 1 1 100%; }
   .bar .btn { flex: 1; }
 }
+.suggest { font-weight: 600; font-size: 15px; margin: 12px 0; }
