@@ -2,7 +2,7 @@
    hand-off to the Chamiibo Ultra plugin by copy/paste. Nothing leaves the device. */
 (function () {
   "use strict";
-  const VERSION = "chamiibo-v29"; // keep equal to sw.js VERSION
+  const VERSION = "chamiibo-v30"; // keep equal to sw.js VERSION
   const C = window.ChamiiboCore;
   const API = "https://www.amiiboapi.org/api/amiibo/";
   const $ = (s) => document.querySelector(s);
