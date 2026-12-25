@@ -61,6 +61,9 @@ const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
     const real = ["js", "css", "icons"].flatMap((d) => fs.readdirSync(path.join(root, d), { recursive: true }).map((f) => `${d}/${f}`)).filter((f) => /\.(js|css|png)$/.test(f));
     const missing = real.filter((f) => !listed.includes(f)), gone = listed.filter((f) => !fs.existsSync(path.join(root, f)));
     if (missing.length || gone.length) throw Error(`add to sw.js: ${missing} | remove: ${gone}`);
+    // .gitignore protects keys and dumps: a module it matches would never be published.
+    const ignored = cp.spawnSync("git", ["check-ignore", "--no-index", ...listed], { cwd: root, encoding: "utf8" }).stdout.trim();
+    if (ignored) throw Error(`ignored by git, rename: ${ignored}`);
     const modules = real.filter((f) => f.startsWith("js/") && !html.includes(`"${f}"`));
     if (modules.length) throw Error(`add modulepreload to index.html: ${modules}`);
     if (!/^self\.CHAMIIBO_VERSION = "chamiibo-v\d+";$/m.test(fs.readFileSync(path.join(root, "js/version.js"), "utf8"))) throw Error("version");

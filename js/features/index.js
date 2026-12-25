@@ -16,7 +16,7 @@ import identify from "./identify.js";
 import importer from "./import.js";
 import detail from "./detail.js";
 import setup from "./setup.js";
-import keys from "./keys.js";
+import keys from "./retail.js";
 import backup from "./backup.js";
 import settings from "./settings.js";
 

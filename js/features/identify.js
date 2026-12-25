@@ -6,7 +6,7 @@ import { fix, modelId, uid, normalize, check, sameData } from "../core/dump.js";
 import { parseAny } from "../core/codes.js";
 import { unlock } from "../core/crypto.js";
 import * as library from "../data/library.js";
-import * as keys from "../data/keys.js";
+import * as keys from "../data/retail.js";
 import { info } from "../data/catalog.js";
 import { importDumps } from "../data/importer.js";
 import { openPlugin } from "../services/plugin.js";

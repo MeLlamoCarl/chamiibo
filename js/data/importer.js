@@ -3,7 +3,7 @@ import { hex, b64, unb64 } from "../core/bytes.js";
 import { normalize, check, fix, uid, modelId, planImport } from "../core/dump.js";
 import { unlock } from "../core/crypto.js";
 import * as library from "./library.js";
-import * as keys from "./keys.js";
+import * as keys from "./retail.js";
 import { info } from "./catalog.js";
 
 /** files: [{ path, bytes }] or [{ path, error }]. Everything is saved in one transaction. */
