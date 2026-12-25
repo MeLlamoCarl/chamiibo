@@ -4,8 +4,8 @@ import path from "node:path";
 import os from "node:os";
 import { execFileSync } from "node:child_process";
 import { serve, launch, sleep } from "./cdp.mjs";
-import "../core.js";
-const C = globalThis.ChamiiboCore, fx = path.resolve(process.argv[2]), shots = process.argv[3];
+import * as C from "./core.mjs";
+const fx = path.resolve(process.argv[2]), shots = process.argv[3];
 const root = path.resolve(import.meta.dirname, "..");
 const srv = await serve(root), b = await launch(), tmp = fs.mkdtempSync(path.join(os.tmpdir(), "chui-"));
 let fail = 0;
@@ -95,10 +95,25 @@ try {
   const zip = async () => { await b.files("#import", [path.join(tmp, "a.zip")]); await b.until(`document.querySelector('#report').open`); const t = await b.js(`[...document.querySelectorAll('#rep-counts b')].map(x=>x.textContent).join()`); await b.js(`document.querySelector('#report').close()`); return t; };
   ok("zip: finds the ones already there", (await zip()) === "0,0,2,0"); ok("zip again: no duplicates", (await zip()) === "0,0,2,0");
   ok("folders with parents", (await b.js(`[...document.querySelectorAll('#lib-folder option')].map(o=>o.value).join()`)) === ",Kirby,Zelda,Zelda/BOTW");
+  // Two different things with one model the catalog does not know (like the Happy Home items).
+  await click("#keys-forget"); await sleep(200);
+  fs.mkdirSync(path.join(tmp, "B/Special items"), { recursive: true });
+  [F[0], F[1]].forEach((d, i) => { const x = d.slice(); x.set([0xee, 0xee, 0, 1, 0, 0, 5, 2], 0x54); fs.writeFileSync(path.join(tmp, `B/Special items/thing ${i}.bin`), x); });
+  execFileSync("ditto", ["-c", "-k", "--keepParent", path.join(tmp, "B"), path.join(tmp, "b.zip")]);
+  await b.files("#import", [path.join(tmp, "b.zip")]); await b.until(`document.querySelector('#report').open`); await b.js(`document.querySelector('#report').close()`);
+  ok("unknown amiibo: named after the folder, last in the list", /^Special items ×2/.test(await b.js(`[...document.querySelectorAll('.tile')].at(-1).querySelector('.name').textContent`)));
+  ok("unknown amiibo are not duplicates", await b.js(`document.querySelector('#dedupe').disabled`));
+
   await b.js(`navigator.serviceWorker.ready.then(()=>1)`); await load(); await sleep(1000);
+  await b.until(`document.querySelectorAll('.art[data-state="ready"]').length >= 3`, 20000);
+  ok("pictures are saved on the device", (await b.js(`caches.open('chamiibo-img').then(c=>c.keys()).then(k=>k.length)`)) >= 3);
+  await b.js(`window.__tile=document.querySelector('.tile img');window.__added=0;new MutationObserver(l=>{for(const m of l)__added+=m.addedNodes.length}).observe(document.querySelector('#lib-grid'),{childList:true})`);
+  await click("[data-tab=settings]"); await sleep(200); await click("[data-tab=library]"); await sleep(200);
+  ok("changing tab keeps the pictures", await b.js(`__added === 0 && __tile.isConnected && __tile.naturalWidth > 0`));
   ok("reload starts on In library", (await b.js(`document.querySelector('#lib-collection').value`)) === "owned");
   srv.close(); await b.cdp("Page.reload"); await sleep(2000);
-  ok("works offline", /3 in your library/.test(await text("#lib-status")));
+  ok("works offline", /4 in your library/.test(await text("#lib-status")));
+  ok("pictures work offline", (await b.js(`document.querySelectorAll('.art[data-state="ready"]').length`)) >= 3);
   ok("no JS errors", b.errors.length === 0); if (b.errors.length) console.log(b.errors);
 } catch (e) { fail++; console.log("FAIL", e.message, b.errors); }
 finally { await b.close(); srv.close(); fs.rmSync(tmp, { recursive: true }); }

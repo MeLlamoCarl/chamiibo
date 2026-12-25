@@ -1,0 +1,39 @@
+dialog { border: 0; padding: 0; background: none; color: inherit; max-width: 460px; width: calc(100% - 28px); max-height: none; }
+dialog::backdrop { background: rgba(0, 0, 0, .6); }
+.sheet { position: relative; text-align: center; background: var(--bg); border: 1px solid var(--line); border-radius: 24px; padding: 22px 20px 20px; max-height: calc(100dvh - 40px - var(--safe-t)); overflow-y: auto; overscroll-behavior: contain; }
+.sheet h2, .sheet h3 { margin: 0 0 4px; font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+.sheet .row { justify-content: center; }
+.sheet > .close { position: absolute; top: 10px; right: 12px; z-index: 1; }
+.sheet textarea { height: auto; padding: 10px 14px; resize: none; }
+.steps { text-align: left; background: var(--surface); border-radius: var(--radius); padding: 10px 16px; margin: 12px 0; font-size: 14px; }
+.steps .btn { background-color: var(--card); margin-top: 10px; }
+.steps ol { padding-left: 18px; margin: 6px 0; }
+.steps p { margin: 6px 0; }
+.steps details { margin-top: 10px; }
+summary { font-size: 13px; font-weight: 600; cursor: pointer; }
+.suggest { font-weight: 600; margin: 12px 0; }
+.error { color: var(--danger); font-weight: 600; font-size: 14px; }
+
+.dumps { text-align: left; border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; margin: 12px 0; }
+.dumps-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 6px; }
+.dumps ul { list-style: none; margin: 0; padding: 0; max-height: 34vh; overflow-y: auto; }
+.dumps li { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--line); }
+.dumps li:first-child { border-top: 0; }
+.dumps .pick { flex: 1; min-width: 0; text-align: left; background: none; border: 0; color: var(--ink); padding: 8px 0; font: inherit; display: grid; gap: 2px; cursor: pointer; }
+.dumps .uid { font-family: ui-monospace, Menlo, monospace; font-size: 13px; font-weight: 700; }
+.dumps .dmeta { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.dumps li.on .uid::before { content: "● "; color: var(--accent); }
+.dumps .rm { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--surface); color: var(--muted); font-size: 18px; cursor: pointer; }
+.counts { list-style: none; margin: 14px 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.counts li { background: var(--surface); border-radius: var(--radius); padding: 10px 4px; }
+.counts b { display: block; font-size: 20px; }
+.counts span { font-size: 11px; color: var(--muted); }
+#rep-list { margin-top: 8px; }
+#rep-list li { display: block; font-size: 12px; padding: 6px 0; overflow-wrap: anywhere; color: var(--muted); }
+#rep-list b { display: block; color: var(--ink); }
+.picks { list-style: none; margin: 0 0 14px; padding: 0; text-align: left; max-height: 46vh; overflow-y: auto; }
+.picks label { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.picks label > span:not(.art) { flex: 1; }
+.picks small { display: block; color: var(--muted); }
+.picks input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+.sent-list { text-align: left; font-weight: 600; max-height: 30vh; overflow-y: auto; margin: 10px 0; }

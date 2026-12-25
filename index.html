@@ -15,187 +15,54 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
   <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-dark-64.png" media="(prefers-color-scheme: dark)">
   <link rel="apple-touch-icon" href="icons/icon-180.png?v=clear">
-  <link rel="stylesheet" href="styles.css">
-  <script src="core.js"></script>
-  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/library.css">
+  <link rel="stylesheet" href="css/dialogs.css">
+  <script src="js/version.js"></script>
+  <script type="module" src="js/main.js"></script>
+  <!-- All modules at once instead of discovering them one import at a time -->
+  <link rel="modulepreload" href="js/config.js">
+  <link rel="modulepreload" href="js/core/bytes.js">
+  <link rel="modulepreload" href="js/core/codes.js">
+  <link rel="modulepreload" href="js/core/crypto.js">
+  <link rel="modulepreload" href="js/core/dump.js">
+  <link rel="modulepreload" href="js/core/zip.js">
+  <link rel="modulepreload" href="js/data/catalog.js">
+  <link rel="modulepreload" href="js/data/db.js">
+  <link rel="modulepreload" href="js/data/importer.js">
+  <link rel="modulepreload" href="js/data/keys.js">
+  <link rel="modulepreload" href="js/data/library.js">
+  <link rel="modulepreload" href="js/ui/art.js">
+  <link rel="modulepreload" href="js/ui/dom.js">
+  <link rel="modulepreload" href="js/ui/facets.js">
+  <link rel="modulepreload" href="js/ui/grid.js">
+  <link rel="modulepreload" href="js/services/plugin.js">
+  <link rel="modulepreload" href="js/app/bus.js">
+  <link rel="modulepreload" href="js/app/shell.js">
+  <link rel="modulepreload" href="js/app/updates.js">
+  <link rel="modulepreload" href="js/features/index.js">
+  <link rel="modulepreload" href="js/features/library.js">
+  <link rel="modulepreload" href="js/features/select.js">
+  <link rel="modulepreload" href="js/features/identify.js">
+  <link rel="modulepreload" href="js/features/import.js">
+  <link rel="modulepreload" href="js/features/detail.js">
+  <link rel="modulepreload" href="js/features/setup.js">
+  <link rel="modulepreload" href="js/features/keys.js">
+  <link rel="modulepreload" href="js/features/backup.js">
+  <link rel="modulepreload" href="js/features/settings.js">
 </head>
 <body>
   <header class="top">
     <div class="top-inner">
       <h1><img class="logo logo-light" src="icons/glass-256.png" alt="" width="32" height="32"><img class="logo logo-dark" src="icons/glass-dark-256.png" alt="" width="32" height="32"><span>Chamiibo</span></h1>
-      <nav class="tabs" role="tablist">
-        <button role="tab" data-tab="library" aria-selected="true">Amiibo</button>
-        <button role="tab" data-tab="settings">Settings</button>
-      </nav>
+      <nav id="tabs" class="tabs" role="tablist"></nav>
     </div>
     <div class="amiibo-bar" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
   </header>
-
-  <main>
-    <section id="library" class="panel">
-      <div class="bar">
-        <input id="lib-search" type="search" placeholder="Search amiibo">
-        <button id="identify-btn" class="btn" type="button">Identify</button>
-        <label class="btn primary">Import<input id="import" type="file" accept=".bin,.zip,application/zip,application/octet-stream" multiple hidden></label>
-      </div>
-      <div class="filter-bar">
-        <select id="lib-game" aria-label="Game series"><option value="">All games</option></select>
-        <button id="select-btn" class="btn filter-btn" type="button" aria-pressed="false">Select</button>
-        <button id="lib-filter-btn" class="btn filter-btn" type="button" aria-expanded="false" aria-controls="lib-filters">Filters<span id="lib-filter-count" class="filter-count" hidden></span></button>
-      </div>
-      <div id="lib-filters" class="filter-drawer" hidden>
-        <label class="field"><span>Amiibo series</span><select id="lib-series"><option value="">All series</option></select></label>
-        <label class="field"><span>Type</span><select id="lib-type"><option value="">All types</option></select></label>
-        <label class="field" id="lib-folder-field" hidden><span>Folder</span><select id="lib-folder"><option value="">All folders</option></select></label>
-        <label class="field"><span>Collection</span><select id="lib-collection"><option value="">All</option><option value="owned">In library</option></select></label>
-        <label class="field"><span>Sort</span><select id="lib-sort"><option value="name-asc">Name (A–Z)</option><option value="name-desc">Name (Z–A)</option><option value="added-desc">Recently added</option><option value="release-desc">Release (newest)</option><option value="release-asc">Release (oldest)</option></select></label>
-        <button id="lib-reset" class="btn ghost small-btn" type="button" hidden>Reset filters</button>
-      </div>
-      <div id="setup-banner" class="banner" hidden>
-        <span>First time? Add the plugin to the Chameleon Ultra app.</span>
-        <button id="setup-go" class="btn primary" type="button">Show me</button>
-        <button id="setup-hide" class="btn ghost" type="button" aria-label="Dismiss">×</button>
-      </div>
-      <p id="lib-status" class="status-line">Loading catalog…</p>
-      <p id="lib-empty" class="empty" hidden>No amiibo yet. Import the <b>.bin</b> dumps you made with TagMo or the Chameleon Ultra, or a <b>.zip</b> with all your folders.</p>
-      <div id="lib-grid" class="grid"></div>
-    </section>
-
-    <section id="settings" class="panel" hidden>
-      <div class="card" id="setup">
-        <h2>Set up the Chameleon Ultra app</h2>
-        <p>Amiibo reach your Chameleon through the free <b>Chamiibo Ultra</b> plugin, which runs inside the <a href="https://github.com/GameTec-live/ChameleonUltraGUI#installation" target="_blank" rel="noopener">Chameleon Ultra GUI</a> app (iPhone, Android, Mac). One time only:</p>
-        <ol class="guide">
-          <li>Install <b>Chameleon Ultra GUI</b> and connect your Chameleon (Bluetooth or USB).</li>
-          <li>Copy the plugin address:
-            <div class="row"><code id="mkt-url">https://github.com/MeLlamoCarl/chamiibo</code><button id="mkt-copy" class="btn primary" type="button">Copy</button></div>
-          </li>
-          <li>In the app open <b>Plugins</b> (puzzle icon) and tap the <b>storefront</b> icon at the top to open the <b>Marketplace</b>.</li>
-          <li>Tap the <b>gear</b> (repositories), paste the address and add it.</li>
-          <li>Find <b>Chamiibo Ultra</b> in the list and tap <b>Install</b>. New versions appear there as <b>Update</b>.</li>
-          <li>To write blank cards: load your keys in <b>Amiibo keys</b> above, tap <b>Copy keys for the plugin</b>, then in <b>Plugins</b> run <b>Chamiibo Ultra</b> → <b>Set up amiibo keys</b> and paste.</li>
-        </ol>
-        <p class="muted small">Then: open an amiibo here, tap <b>Send to Chameleon</b>, run the plugin, choose <b>Paste from the Chamiibo web app</b> and paste.</p>
-        <p class="small">No marketplace? <a href="plugin/chamiibo-ultra.plugin.json" download>Download the plugin file</a> and import it with the upload icon in Plugins.</p>
-      </div>
-      <div class="card">
-        <h2>Amiibo keys</h2>
-        <p>Optional. With your own <code>key_retail.bin</code> the app checks every dump is intact. The keys stay on this device and are never uploaded.</p>
-        <p class="small">To <b>write blank cards</b>, the plugin needs its own copy: tap <b>Copy keys for the plugin</b>, then in the app run Chamiibo Ultra → <b>Set up amiibo keys</b> and paste. Once per phone.</p>
-        <p id="keys-status" class="muted"></p>
-        <div class="row">
-          <label class="btn">Load key file<input id="keys-file" type="file" hidden></label>
-          <button id="keys-copy" class="btn primary" type="button">Copy keys for the plugin</button>
-          <button id="keys-forget" class="btn ghost">Forget keys</button>
-        </div>
-      </div>
-      <div class="card">
-        <h2>Import many at once</h2>
-        <p>Keep your dumps in folders the way you like, compress the main folder and tap <b>Import</b> to pick the <b>.zip</b>. Your folders become a filter.</p>
-        <p class="small">Added more dumps? Import the new ZIP: amiibo you already have are not duplicated, and nothing is deleted.</p>
-      </div>
-      <div class="card">
-        <h2>Backup</h2>
-        <p>Your library lives only in this browser. Export a backup now and then.</p>
-        <div class="row">
-          <button id="backup-export" class="btn">Export backup</button>
-          <label class="btn ghost">Restore backup<input id="backup-import" type="file" accept=".json,application/json" hidden></label>
-        </div>
-        <div class="row"><button id="dedupe" class="btn danger" type="button">Remove duplicate dumps</button></div>
-        <p id="dedupe-info" class="muted"></p>
-
-        <p id="storage-status" class="muted"></p>
-      </div>
-      <p class="muted small">Amiibo data and images: <a href="https://github.com/N3evin/AmiiboAPI" target="_blank" rel="noopener">AmiiboAPI</a>. Not affiliated with Nintendo. Use only with amiibo you own.</p>
-      <p class="version">Chamiibo <span id="app-version"></span></p>
-    </section>
-  </main>
-
-  <dialog id="sheet">
-    <form method="dialog" class="sheet">
-      <button class="close" value="close" aria-label="Close">×</button>
-      <img id="sh-img" alt="">
-      <h2 id="sh-name"></h2>
-      <p id="sh-meta" class="muted"></p>
-      <p id="sh-badges"></p>
-      <button id="sh-send" class="btn primary wide" value="">Send to Chameleon</button>
-      <div id="sh-steps" class="steps" hidden>
-        <p>In Chameleon Ultra GUI tap <b>Run</b>, then <b>OK</b>.</p>
-        <a class="btn wide open-app">Open the app again</a>
-        <details><summary>Did not work?</summary><p class="small">Links need the newest app and plugin 0.8.1. The code is also copied: Plugins → <b>Chamiibo Ultra</b> → <b>Load amiibo into a slot</b> or <b>Write amiibo to a blank card</b> → <b>Paste from the Chamiibo web app</b>.</p></details>
-      </div>
-      <div id="sh-dumps" class="dumps" hidden>
-        <div class="dumps-head"><b>Dumps of this amiibo</b><button id="sh-keep" class="btn ghost small-btn" value="">Keep only this one</button></div>
-        <ul id="sh-dump-list"></ul>
-      </div>
-      <div class="row">
-        <button id="sh-download" class="btn" value="">Download .bin</button>
-        <button id="sh-rename" class="btn ghost" value="">Rename</button>
-        <button id="sh-delete" class="btn danger" value="">Delete</button>
-      </div>
-    </form>
-  </dialog>
-  <dialog id="identify">
-    <form method="dialog" class="sheet">
-      <button class="close" value="close" aria-label="Close">×</button>
-      <h2>Identify an amiibo</h2>
-      <div id="id-ask">
-        <p class="muted small">Works with figures, amiibo cards and cards you already wrote.</p>
-        <div class="row"><button class="btn primary id-run" data-run="identify" type="button">Read one</button><button class="btn id-run" data-run="identify-many" type="button">Read several</button></div>
-        <div class="steps"><ol>
-          <li>In Chameleon Ultra GUI tap <b>Run</b> and place the amiibo on the Chameleon</li>
-          <li>Pick <b>Get the code for the Chamiibo web app</b> (or <b>Get one code</b>) and copy all the text</li>
-          <li>Come back here and tap <b>Paste code</b></li>
-        </ol><details><summary>The app does not start reading?</summary><p class="small">Links need the newest app and plugin 0.8.1. You can also open Plugins → <b>Chamiibo Ultra</b> → <b>Identify an amiibo</b> or <b>Identify several amiibo</b> (up to 50).</p></details></div>
-        <div class="stack">
-          <button id="id-paste" class="btn primary wide" type="button">Paste code</button>
-          <textarea id="id-text" rows="2" placeholder="Or paste it here" aria-label="Amiibo code" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
-          <label class="btn ghost">Identify a .bin file<input id="id-file" type="file" accept=".bin,application/octet-stream" hidden></label>
-        </div>
-        <p id="id-error" class="error" role="alert" hidden></p>
-      </div>
-      <div id="id-batch" hidden>
-        <p id="ib-summary" class="suggest"></p>
-        <ul id="ib-list" class="picks"></ul>
-        <button id="ib-add" class="btn primary wide" type="button"></button>
-        <div class="row"><button class="btn ghost" value="close">Not now</button></div>
-      </div>
-      <div id="id-result" hidden>
-        <img id="id-img" alt="">
-        <h3 id="id-name"></h3>
-        <p id="id-meta" class="muted"></p>
-        <p id="id-badges"></p>
-        <p id="id-suggest" class="suggest" hidden></p>
-        <button id="id-add" class="btn primary wide" type="button">Add to library</button>
-        <button id="id-open" class="btn primary wide" type="button">Open in library</button>
-        <div class="row"><button id="id-skip" class="btn ghost" value="close">Not now</button><button id="id-again" class="btn ghost" type="button">Identify another</button></div>
-      </div>
-    </form>
-  </dialog>
-  <div id="select-bar" class="select-bar" hidden>
-    <span id="select-count"></span>
-    <button id="select-all" class="btn" type="button">Select all</button>
-    <button id="select-cancel" class="btn ghost" type="button">Cancel</button>
-    <button id="select-send" class="btn primary" type="button">Send to Chameleon</button>
-  </div>
-  <dialog id="sent">
-    <form method="dialog" class="sheet">
-      <h2 id="sent-title"></h2>
-      <ol id="sent-list" class="sent-list"></ol>
-      <div class="steps"><ol><li>In Chameleon Ultra GUI tap <b>Run</b>, then <b>OK</b></li><li>Tap your Switch: the next one loads by itself</li><li>Press a button on the Chameleon to pause and pick any. Closed it? Run the plugin and choose <b>Resume</b></li></ol>
-        <a class="btn wide open-app">Open the app again</a>
-        <details><summary>Did not work?</summary><p class="small">Links need the newest app and plugin 0.8.1. The code is also copied: Plugins → <b>Chamiibo Ultra</b> → <b>Use several amiibo in turn</b>, and paste.</p></details></div>
-      <button class="btn primary wide" value="close">Done</button>
-    </form>
-  </dialog>
-  <dialog id="report">
-    <form method="dialog" class="sheet">
-      <h2>Import finished</h2>
-      <ul id="rep-counts" class="counts"></ul>
-      <details id="rep-skipped" class="dumps"><summary>Skipped files</summary><ul id="rep-list"></ul></details>
-      <button class="btn primary wide" value="close">Done</button>
-    </form>
-  </dialog>
+  <main><noscript><p class="empty">Chamiibo needs JavaScript.</p></noscript></main>
+  <div id="overlays"></div>
+  <div id="update" class="update" role="status" hidden><span>New version ready</span><button id="update-now" class="btn primary" type="button">Update</button></div>
   <div id="toast" role="status"></div>
 </body>
 </html>

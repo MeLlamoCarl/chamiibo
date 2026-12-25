@@ -1,0 +1,45 @@
+/* Amiibo tab. Phone: three rows. Tablet: two. Wide: one. */
+.toolbar { display: grid; gap: var(--gap); grid-template-columns: 1fr auto; margin-bottom: 14px; }
+.toolbar input, .toolbar .actions { grid-column: 1 / -1; }
+.actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--gap); }
+@media (min-width: 700px) {
+  .toolbar { grid-template-columns: minmax(0, 1fr) 260px auto; }
+  .toolbar input { grid-column: auto; }
+}
+@media (min-width: 1000px) {
+  .toolbar { grid-template-columns: minmax(0, 1fr) 260px auto auto; }
+  .toolbar .actions { grid-column: auto; grid-auto-columns: auto; }
+}
+.drawer { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--gap); align-items: end; background: var(--surface); border-radius: var(--radius-card); padding: 14px; margin-bottom: 14px; }
+.drawer .control, .drawer .btn { background-color: var(--card); }
+.field { display: grid; gap: 5px; min-width: 0; }
+.field span { font-size: 12px; font-weight: 700; color: var(--muted); }
+.status-line { color: var(--muted); font-size: 13px; font-weight: 600; margin: 0 0 12px; min-height: 19px; }
+.empty { color: var(--muted); text-align: center; padding: 36px 12px; font-size: 14px; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+@media (min-width: 700px) { .grid { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 16px; } }
+.grid-more { height: 1px; }
+.tile { -webkit-appearance: none; appearance: none; position: relative; width: 100%; min-width: 0; padding: 10px 10px 12px; text-align: left; font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-card); cursor: pointer; display: flex; flex-direction: column; justify-content: flex-start; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+/* Off-screen tiles are not painted: long lists stay light on older devices. */
+.tile { content-visibility: auto; contain-intrinsic-size: auto 240px; }
+.tile .art { margin-bottom: 10px; flex: none; }
+.tile .name { font-weight: 700; font-size: 14px; line-height: 1.25; letter-spacing: -.01em; padding: 0 2px; overflow-wrap: anywhere; }
+.tile .sub { color: var(--muted); font-size: 12px; margin-top: 2px; padding: 0 2px; min-height: 17px; }
+.tile.dim { cursor: default; }
+.tile.dim .art img { opacity: .35; }
+.tile.dim .name { color: var(--muted); }
+.dup { font-size: 12px; color: var(--muted); }
+@media (hover: hover) { .tile.owned:hover { border-color: var(--muted); } }
+.tile.owned::after { content: "✓"; position: absolute; top: 16px; right: 16px; width: 22px; height: 22px; border-radius: 50%; background: var(--ok); color: #fff; font-size: 12px; font-weight: 800; display: grid; place-items: center; }
+
+body.selecting { padding-bottom: calc(160px + var(--safe-b)); }
+body.selecting .tile.owned::after { content: ""; background: var(--card); border: 2px solid var(--line); }
+body.selecting .tile.picked { border-color: var(--accent); }
+body.selecting .tile.picked::after { content: attr(data-n); background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+body.selecting #toast { bottom: calc(90px + var(--safe-b)); }
+@media (max-width: 699px) {
+  #select-count { flex: 1 1 50%; }
+  #select-cancel, #select-send { flex: 1; }
+  body.selecting #toast { bottom: calc(140px + var(--safe-b)); }
+}

@@ -1,22 +1,88 @@
-// Offline shell + cached amiibo images. Bump VERSION on every deploy.
-const VERSION = "chamiibo-v33";
-const SHELL = ["./", "index.html", "styles.css", "core.js", "app.js", "manifest.webmanifest",
-  "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-192.png", "icons/maskable-512.png", "icons/glass-256.png", "icons/glass-dark-256.png", "icons/favicon-dark-32.png", "icons/favicon-dark-64.png", "icons/favicon-32.png", "icons/favicon-64.png", "plugin/chamiibo-ultra.plugin.json"];
+/* Offline app + saved amiibo pictures. The version lives in js/version.js.
+   The app is always served from its own complete copy, so files of two versions never mix. */
+importScripts("js/version.js");
+const VERSION = self.CHAMIIBO_VERSION, IMAGES = "chamiibo-img";
+const SHELL = [
+  "./",
+  "manifest.webmanifest",
+  "plugin/chamiibo-ultra.plugin.json",
+  "css/base.css",
+  "css/components.css",
+  "css/library.css",
+  "css/dialogs.css",
+  "js/version.js",
+  "js/config.js",
+  "js/main.js",
+  "js/core/bytes.js",
+  "js/core/codes.js",
+  "js/core/crypto.js",
+  "js/core/dump.js",
+  "js/core/zip.js",
+  "js/data/catalog.js",
+  "js/data/db.js",
+  "js/data/importer.js",
+  "js/data/keys.js",
+  "js/data/library.js",
+  "js/ui/art.js",
+  "js/ui/dom.js",
+  "js/ui/facets.js",
+  "js/ui/grid.js",
+  "js/services/plugin.js",
+  "js/app/bus.js",
+  "js/app/shell.js",
+  "js/app/updates.js",
+  "js/features/index.js",
+  "js/features/library.js",
+  "js/features/select.js",
+  "js/features/identify.js",
+  "js/features/import.js",
+  "js/features/detail.js",
+  "js/features/setup.js",
+  "js/features/keys.js",
+  "js/features/backup.js",
+  "js/features/settings.js",
+  "icons/favicon-32.png",
+  "icons/favicon-64.png",
+  "icons/favicon-dark-32.png",
+  "icons/favicon-dark-64.png",
+  "icons/glass-256.png",
+  "icons/glass-dark-256.png",
+  "icons/icon-180.png",
+  "icons/icon-192.png",
+  "icons/icon-512.png",
+  "icons/maskable-192.png",
+  "icons/maskable-512.png",
+];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // "reload" skips the browser's HTTP cache: GitHub Pages lets it keep files for 10 minutes.
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" })))));
 });
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION && k !== "chamiibo-img").map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION && k !== IMAGES).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
+self.addEventListener("message", (e) => {
+  if (e.data === "version") e.ports[0].postMessage(VERSION);
+  if (e.data === "activate") self.skipWaiting();
+});
+
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET") return;
-  if (url.hostname === "raw.githubusercontent.com") { // images: cache first
-    e.respondWith(caches.open("chamiibo-img").then(async (c) => (await c.match(e.request)) || fetch(e.request).then((r) => { if (r.ok) c.put(e.request, r.clone()); return r; })));
-    return;
-  }
-  if (url.origin === location.origin) { // shell: network first, fall back to cache
-    e.respondWith(fetch(e.request, { cache: "no-cache" }).then((r) => { const cp = r.clone(); caches.open(VERSION).then((c) => c.put(e.request, cp)); return r; }).catch(() => caches.match(e.request, { ignoreSearch: true })));
-  }
+  if (url.hostname === "raw.githubusercontent.com") e.respondWith(picture(e, url.href));
+  else if (url.origin === location.origin) e.respondWith(shell(e.request));
 });
+
+async function shell(request) {
+  const cache = await caches.open(VERSION);
+  return (await cache.match(request.mode === "navigate" ? "./" : request, { ignoreSearch: true })) || fetch(request);
+}
+
+/* Asked with CORS on purpose: without it the answer is opaque and cannot be checked or saved. */
+async function picture(e, href) {
+  const cache = await caches.open(IMAGES), saved = await cache.match(href, { ignoreVary: true });
+  if (saved) return saved;
+  const r = await fetch(href, { mode: "cors", credentials: "omit" });
+  if (r.ok) e.waitUntil(cache.put(href, r.clone()).catch(() => {})); // storage full: still shown
+  return r;
+}

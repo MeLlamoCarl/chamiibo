@@ -1,7 +1,10 @@
-// node tests/core.test.js <fixtures dir>   (fixtures are personal dumps, not in git)
-const fs = require("fs"), path = require("path"), cp = require("child_process");
-require("../core.js");
-const C = globalThis.ChamiiboCore;
+// node tests/core.test.mjs <fixtures dir>   (fixtures are personal dumps, not in git)
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import cp from "node:child_process";
+import * as C from "./core.mjs";
+const __dirname = import.meta.dirname, root = path.join(__dirname, "..");
 const dir = process.argv[2];
 const rd = (f) => new Uint8Array(fs.readFileSync(path.join(dir, f)));
 let pass = 0, fail = 0;
@@ -52,12 +55,18 @@ const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
     if (u.host !== "plugin" || u.pathname !== "/run" || u.searchParams.get("input") !== code || u.searchParams.get("repo") !== repo) throw Error(u.href.slice(0, 200));
     if (C.pluginLink("é".repeat(32769), repo) !== null) throw Error("limit");
   });
-  await t("sw.js is not empty and matches the app version", () => {
-    const v = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8").match(/const VERSION = "(.+?)"/)?.[1];
-    if (!v("sw.js") || v("sw.js") !== v("app.js")) throw Error(`${v("sw.js")} vs ${v("app.js")}`);
+  await t("offline copy lists every file of the app, and all of them exist", () => {
+    const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8"), html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+    const listed = [...sw.matchAll(/^  "(.+?)",$/gm)].map((m) => m[1]).filter((f) => f !== "./");
+    const real = ["js", "css", "icons"].flatMap((d) => fs.readdirSync(path.join(root, d), { recursive: true }).map((f) => `${d}/${f}`)).filter((f) => /\.(js|css|png)$/.test(f));
+    const missing = real.filter((f) => !listed.includes(f)), gone = listed.filter((f) => !fs.existsSync(path.join(root, f)));
+    if (missing.length || gone.length) throw Error(`add to sw.js: ${missing} | remove: ${gone}`);
+    const modules = real.filter((f) => f.startsWith("js/") && !html.includes(`"${f}"`));
+    if (modules.length) throw Error(`add modulepreload to index.html: ${modules}`);
+    if (!/^self\.CHAMIIBO_VERSION = "chamiibo-v\d+";$/m.test(fs.readFileSync(path.join(root, "js/version.js"), "utf8"))) throw Error("version");
   });
   await t("zip: folders, accents, root folder, junk entries", async () => {
-    const tmp = fs.mkdtempSync(path.join(require("os").tmpdir(), "chz-"));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "chz-"));
     const put = (p, b) => { const f = path.join(tmp, "Mis amiibo", p); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, b); };
     put("Pokémon/Kirby/King Dedede.bin", rd("King Dedede.bin")); put("Zelda/Link.bin", rd("04F2F4A2D73880.bin"));
     put("suelto.bin", rd("Mario_04E3E2A2114A80.bin")); put("Zelda/foto.png", "x"); put("Zelda/._Link.bin", "x"); put("big.bin", Buffer.alloc(2048));

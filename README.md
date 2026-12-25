@@ -40,8 +40,24 @@ Plain HTML/CSS/JS, no build step.
 
 ```bash
 python3 -m http.server 8765        # then open http://localhost:8765
-node tests/core.test.js <dir>      # needs your own dumps and key_retail.bin in <dir>
+node tests/core.test.mjs <dir>     # needs your own dumps and key_retail.bin in <dir>
 node tests/ui.mjs <dir>            # end to end in headless Chrome (macOS)
 ```
 
 Not affiliated with Nintendo. Use only with amiibo you own.
+
+### Structure
+
+Plain ES modules, no build step.
+
+| Folder | What it holds |
+| --- | --- |
+| `js/core` | Dumps, codes, ZIP and crypto. No DOM, so it also runs in Node |
+| `js/data` | Library (memory + IndexedDB), catalog, keys, importer |
+| `js/ui` | Pictures, incremental grid, filters, DOM helpers |
+| `js/services` | Hand-off to the Chameleon Ultra GUI plugin |
+| `js/features` | One file per feature, listed in `js/features/index.js` |
+| `js/app` | Tabs, events between modules, updates |
+
+To add a feature, create a file in `js/features` and add it to `index.js`, `index.html` and `sw.js`.
+The version is in `js/version.js`.
