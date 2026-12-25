@@ -15,8 +15,9 @@ A small web app to keep your amiibo backups on your phone and send them to a
 - Works offline once opened.
 
 **With a Chameleon Ultra**, through the **Chamiibo Ultra** plugin for
-[Chameleon Ultra GUI](https://github.com/GameTec-live/ChameleonUltraGUI). The web app and the
-plugin exchange codes by copy and paste.
+[Chameleon Ultra GUI](https://github.com/GameTec-live/ChameleonUltraGUI). The web app opens
+the plugin with a link (app newer than 1.4.770, plugin 0.8.1); on older versions, and to bring
+identified amiibo back, you copy and paste a code.
 
 - **Send to Chameleon:** load an amiibo into an emulator slot or write it to a blank NTAG215 card.
 - **Select** up to 50 amiibo and use them in turn. The next one loads by itself after your console

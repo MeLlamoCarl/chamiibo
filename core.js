@@ -72,6 +72,13 @@
     });
   }
 
+  /** Link that runs the Chamiibo Ultra plugin with this text. Null when the app would reject the length. */
+  function pluginLink(text, repo) {
+    if (new TextEncoder().encode(text).length > 64 * 1024) return null;
+    const q = { id: "chamiibo-ultra", repo, input: text };
+    return "chameleonultra://plugin/run?" + Object.entries(q).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
+  }
+
   function parsePayload(text) {
     const m = String(text).trim().match(/^(CHAMIIBO\d+)\|([^|]*)\|(.+)$/s);
     if (!m) throw new Error("Not a Chamiibo code");
@@ -207,5 +214,5 @@
     return d;
   }
 
-  global.ChamiiboCore = { SIZE, hex, fromHex, uid, pwd, normalize, check, pwdPackOk, fix, modelId, b64, unb64, payload, parsePayload, batchPayload, parseAny, BATCH_MAX, parseKeys, unlock, sameData, readZip, stripRoot, planImport };
+  global.ChamiiboCore = { SIZE, hex, fromHex, uid, pwd, normalize, check, pwdPackOk, fix, modelId, b64, unb64, payload, parsePayload, batchPayload, parseAny, pluginLink, BATCH_MAX, parseKeys, unlock, sameData, readZip, stripRoot, planImport };
 })(typeof window !== "undefined" ? window : globalThis);

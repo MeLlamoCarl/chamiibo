@@ -120,8 +120,9 @@
       <p id="sh-badges"></p>
       <button id="sh-send" class="btn primary wide" value="">Send to Chameleon</button>
       <div id="sh-steps" class="steps" hidden>
-        <p><b>Copied.</b> Now in Chameleon Ultra GUI:</p>
-        <ol><li>Plugins → <b>Chamiibo Ultra</b></li><li><b>Load amiibo into a slot</b> or <b>Write amiibo to a blank card</b></li><li>Pick <b>Paste from the Chamiibo web app</b> and paste</li></ol>
+        <p>In Chameleon Ultra GUI tap <b>Run</b>, then <b>OK</b>.</p>
+        <a class="btn wide open-app">Open the app again</a>
+        <details><summary>Did not work?</summary><p class="small">Links need the newest app and plugin 0.8.1. The code is also copied: Plugins → <b>Chamiibo Ultra</b> → <b>Load amiibo into a slot</b> or <b>Write amiibo to a blank card</b> → <b>Paste from the Chamiibo web app</b>.</p></details>
       </div>
       <div id="sh-dumps" class="dumps" hidden>
         <div class="dumps-head"><b>Dumps of this amiibo</b><button id="sh-keep" class="btn ghost small-btn" value="">Keep only this one</button></div>
@@ -140,11 +141,12 @@
       <h2>Identify an amiibo</h2>
       <div id="id-ask">
         <p class="muted small">Works with figures, amiibo cards and cards you already wrote.</p>
+        <div class="row"><button class="btn primary id-run" data-run="identify" type="button">Read one</button><button class="btn id-run" data-run="identify-many" type="button">Read several</button></div>
         <div class="steps"><ol>
-          <li>In Chameleon Ultra GUI run Plugins → <b>Chamiibo Ultra</b> → <b>Identify an amiibo</b> (plugin 0.3 or newer)</li>
-          <li>Place it flat on the Chameleon</li>
-          <li>Pick <b>Get the code for the Chamiibo web app</b> and copy all the text</li>
-        </ol><p class="small muted">Many to read? Run <b>Identify several amiibo</b> (plugin 0.5): up to 50 in one code.</p></div>
+          <li>In Chameleon Ultra GUI tap <b>Run</b> and place the amiibo on the Chameleon</li>
+          <li>Pick <b>Get the code for the Chamiibo web app</b> (or <b>Get one code</b>) and copy all the text</li>
+          <li>Come back here and tap <b>Paste code</b></li>
+        </ol><details><summary>The app does not start reading?</summary><p class="small">Links need the newest app and plugin 0.8.1. You can also open Plugins → <b>Chamiibo Ultra</b> → <b>Identify an amiibo</b> or <b>Identify several amiibo</b> (up to 50).</p></details></div>
         <div class="stack">
           <button id="id-paste" class="btn primary wide" type="button">Paste code</button>
           <textarea id="id-text" rows="2" placeholder="Or paste it here" aria-label="Amiibo code" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
@@ -180,8 +182,9 @@
     <form method="dialog" class="sheet">
       <h2 id="sent-title"></h2>
       <ol id="sent-list" class="sent-list"></ol>
-      <div class="steps"><p><b>Copied.</b> Now in Chameleon Ultra GUI:</p>
-        <ol><li>Plugins → <b>Chamiibo Ultra</b> (0.7 or newer) → <b>Use several amiibo in turn</b></li><li>Paste and tap <b>OK</b> twice (hands-free, active slot)</li><li>Tap your Switch: the next one loads by itself. Press a button on the Chameleon to pause and pick any. Closed it? Run the plugin again and choose <b>Resume</b> (plugin 0.8)</li></ol></div>
+      <div class="steps"><ol><li>In Chameleon Ultra GUI tap <b>Run</b>, then <b>OK</b></li><li>Tap your Switch: the next one loads by itself</li><li>Press a button on the Chameleon to pause and pick any. Closed it? Run the plugin and choose <b>Resume</b></li></ol>
+        <a class="btn wide open-app">Open the app again</a>
+        <details><summary>Did not work?</summary><p class="small">Links need the newest app and plugin 0.8.1. The code is also copied: Plugins → <b>Chamiibo Ultra</b> → <b>Use several amiibo in turn</b>, and paste.</p></details></div>
       <button class="btn primary wide" value="close">Done</button>
     </form>
   </dialog>

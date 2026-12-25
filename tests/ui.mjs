@@ -60,11 +60,22 @@ try {
   await click("#select-btn"); const ids = ["04F91A2A754C80", "04F2F4A2D73880", "04E3E2A2114A80"];
   for (const id of ids) await click(`[data-id="${id}"]`);
   ok("select: order badges", (await b.js(`${JSON.stringify(ids)}.map(i=>document.querySelector('[data-id="'+i+'"]').dataset.n).join()`)) === "1,2,3"); await shot("select");
+  // External links cannot open here: record them instead.
+  await b.js(`window.__links=[];document.addEventListener('click',e=>{const a=e.target.closest('a[href^="chameleonultra:"]');if(a){e.preventDefault();__links.push(a.href)}},true)`);
+  const link = async () => { const h = await b.js(`__links.pop()||''`); return h && new URL(h).searchParams.get("input"); };
   await click("#select-send"); await b.until(`document.querySelector('#sent').open`); await shot("sent");
   const q = await b.js(`navigator.clipboard.readText()`), qi = C.parseAny(q);
   ok("queue code keeps the order and the bytes", qi.length === 3 && qi.every((x, i) => C.b64(x.dump) === C.b64(F[i])));
+  if (process.env.LINK_OUT) fs.writeFileSync(process.env.LINK_OUT, await b.js(`__links.at(-1)`));
+  ok("send opens the plugin with the same code", (await link()) === q);
+  await click("#sent .open-app"); ok("open again", (await link()) === q);
   if (process.env.QUEUE_OUT) fs.writeFileSync(process.env.QUEUE_OUT, q);
   await b.js(`document.querySelector('#sent').close()`); ok("selection cleared", await b.js(`document.querySelector('#select-bar').hidden && !document.querySelector('.picked')`));
+
+  await click(`[data-id="04F2F4A2D73880"]`); await b.until(`document.querySelector('#sheet').open`); await click("#sh-send"); await b.until(`!document.querySelector('#sh-steps').hidden`);
+  const one = C.parseAny(await link()); ok("single send opens the plugin", one.length === 1 && C.b64(one[0].dump) === C.b64(F[1])); await shot("single"); await click("#sheet .close");
+  await click("#identify-btn"); await shot("identify-ask"); await click('[data-run="identify-many"]'); ok("read several link", (await link()) === "CHAMIIBORUN1|identify-many");
+  await click('[data-run="identify"]'); ok("read one link", (await link()) === "CHAMIIBORUN1|identify"); await click("#identify .close");
 
   // Select all: only what the filter shows; keeps earlier picks; stops at the limit.
   const search = (q) => b.js(`(async()=>{const e=document.querySelector('#lib-search');e.value=${JSON.stringify(q)};e.dispatchEvent(new Event('input'));await new Promise(r=>setTimeout(r,250))})()`);

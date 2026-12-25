@@ -607,3 +607,7 @@ body.selecting #toast { bottom: calc(90px + var(--safe-b)); }
   body.selecting { padding-bottom: calc(150px + var(--safe-b)); }
   body.selecting #toast { bottom: calc(130px + var(--safe-b)); }
 }
+.steps details { margin-top: 10px; }
+.steps summary { font-size: 13px; font-weight: 600; cursor: pointer; }
+a.btn { text-decoration: none; text-align: center; }
+.steps a.btn { margin-top: 10px; }

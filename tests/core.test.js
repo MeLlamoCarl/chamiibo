@@ -45,6 +45,13 @@ const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
     for (const n of [12, 500, 1000, code.length - 4]) { let ok = false; try { C.parseAny(code.slice(0, n)); ok = true; } catch {} if (ok) throw Error("cut at " + n); }
     if (C.parseAny(C.payload("a", items[0].dump)).length !== 1) throw Error("single");
   });
+  await t("plugin link: exact text back, size limit", () => {
+    const repo = "https://github.com/MeLlamoCarl/chamiibo", dump = rd("King Dedede_fixed.bin");
+    const code = C.batchPayload(Array.from({ length: 50 }, (_, i) => ({ name: `Pokémon & Co + ${i}`, dump })));
+    const u = new URL(C.pluginLink(code, repo));
+    if (u.host !== "plugin" || u.pathname !== "/run" || u.searchParams.get("input") !== code || u.searchParams.get("repo") !== repo) throw Error(u.href.slice(0, 200));
+    if (C.pluginLink("é".repeat(32769), repo) !== null) throw Error("limit");
+  });
   await t("sw.js is not empty and matches the app version", () => {
     const v = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8").match(/const VERSION = "(.+?)"/)?.[1];
     if (!v("sw.js") || v("sw.js") !== v("app.js")) throw Error(`${v("sw.js")} vs ${v("app.js")}`);

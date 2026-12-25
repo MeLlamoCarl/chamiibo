@@ -2,7 +2,7 @@
    hand-off to the Chamiibo Ultra plugin by copy/paste. Nothing leaves the device. */
 (function () {
   "use strict";
-  const VERSION = "chamiibo-v32"; // keep equal to sw.js VERSION
+  const VERSION = "chamiibo-v33"; // keep equal to sw.js VERSION
   const C = window.ChamiiboCore;
   const API = "https://www.amiiboapi.org/api/amiibo/";
   const $ = (s) => document.querySelector(s);
@@ -386,7 +386,8 @@
   document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => { if (selecting) setSelecting(false); }));
   $("#select-send").addEventListener("click", async () => {
     const items = [...picked].map((id) => lib.find((d) => d.id === id)).filter(Boolean).map((d) => ({ name: d.name, dump: C.unb64(d.dump) }));
-    if (!(await copy(C.batchPayload(items)))) return toast("Could not copy");
+    const code = C.batchPayload(items), ok = await copy(code);
+    if (!openPlugin(code) && !ok) return toast("Could not copy");
     $("#sent-title").textContent = `${items.length} amiibo ready`;
     $("#sent-list").innerHTML = items.map((i) => `<li>${esc(i.name)}</li>`).join("");
     setSelecting(false);
@@ -395,6 +396,7 @@
 
   $("#identify-btn").addEventListener("click", askIdentify);
   $("#id-again").addEventListener("click", askIdentify);
+  document.querySelectorAll(".id-run").forEach((b) => b.addEventListener("click", () => openPlugin(`CHAMIIBORUN1|${b.dataset.run}`)));
   $("#id-paste").addEventListener("click", async () => {
     let text;
     try { text = await navigator.clipboard.readText(); } catch { return $("#id-text").focus(); } // no permission: paste by hand
@@ -467,9 +469,20 @@
 
   async function send(e) {
     e.preventDefault();
-    const ok = await copy(C.payload(current.name, C.unb64(current.dump)));
-    $("#sh-steps").hidden = !ok;
-    toast(ok ? "Copied: paste it in the Chamiibo Ultra plugin" : "Could not copy");
+    const code = C.payload(current.name, C.unb64(current.dump)), ok = await copy(code);
+    if (!openPlugin(code) && !ok) return toast("Could not copy");
+    $("#sh-steps").hidden = false;
+  }
+
+  /** Runs the plugin in Chameleon Ultra GUI. The app asks before running it. App versions without
+      plugin links just open, so the caller copies the code first. */
+  function openPlugin(text) {
+    const url = C.pluginLink(text, MKT);
+    document.querySelectorAll(".open-app").forEach((a) => { a.hidden = !url; if (url) a.href = url; });
+    if (!url) return false;
+    const a = document.createElement("a");
+    a.href = url; document.body.appendChild(a); a.click(); a.remove();
+    return true;
   }
 
   function download(name, bytes, type = "application/octet-stream") {
