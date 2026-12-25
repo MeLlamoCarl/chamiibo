@@ -1,9 +1,9 @@
 /* Amiibo pictures. One place decides the source, the retries and the placeholder.
    crossOrigin matters: without it the service worker gets an opaque answer it cannot check or store. */
-import { IMAGE_BASES } from "../config.js";
+import { pictureUrls } from "../config.js";
 import { isUnknown } from "../data/catalog.js";
 
-const sources = (m) => IMAGE_BASES.map((base) => `${base}webp/icon_${m.slice(0, 8)}-${m.slice(8)}.webp`);
+const sources = (m) => pictureUrls(`icon_${m.slice(0, 8)}-${m.slice(8)}`);
 const RETRY_MS = [2000, 10000];
 const waiting = new Set(); // pictures that failed: tried again when the connection returns
 
