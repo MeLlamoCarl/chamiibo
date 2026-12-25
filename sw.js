@@ -2,6 +2,7 @@
    The app is always served from its own complete copy, so files of two versions never mix. */
 importScripts("js/version.js");
 const VERSION = self.CHAMIIBO_VERSION, IMAGES = "chamiibo-img";
+const PICTURE = /^https:\/\/(?:cdn\.jsdelivr\.net\/gh\/8bitDream\/AmiiboAPI@master|raw\.githubusercontent\.com\/8bitDream\/AmiiboAPI\/master)\/(.+)$/;
 const SHELL = [
   "./",
   "manifest.webmanifest",
@@ -69,7 +70,8 @@ self.addEventListener("message", (e) => {
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET") return;
-  if (url.hostname === "raw.githubusercontent.com") e.respondWith(picture(e, url.href));
+  const file = PICTURE.exec(url.href)?.[1];
+  if (file) e.respondWith(picture(e, url.href, file));
   else if (url.origin === location.origin) e.respondWith(shell(e.request));
 });
 
@@ -79,10 +81,12 @@ async function shell(request) {
 }
 
 /* Asked with CORS on purpose: without it the answer is opaque and cannot be checked or saved. */
-async function picture(e, href) {
-  const cache = await caches.open(IMAGES), saved = await cache.match(href, { ignoreVary: true });
+// Saved under one name whatever the source, so a change of source keeps what you already have.
+async function picture(e, href, file) {
+  const key = `https://raw.githubusercontent.com/8bitDream/AmiiboAPI/master/${file}`;
+  const cache = await caches.open(IMAGES), saved = await cache.match(key, { ignoreVary: true });
   if (saved) return saved;
   const r = await fetch(href, { mode: "cors", credentials: "omit" });
-  if (r.ok) e.waitUntil(cache.put(href, r.clone()).catch(() => {})); // storage full: still shown
+  if (r.ok) e.waitUntil(cache.put(key, r.clone()).catch(() => {})); // storage full: still shown
   return r;
 }

@@ -108,6 +108,13 @@ try {
   await b.until(`document.querySelectorAll('.art[data-state="ready"]').length >= 3`, 20000);
   ok("pictures are saved on the device", (await b.js(`caches.open('chamiibo-img').then(c=>c.keys()).then(k=>k.length)`)) >= 3);
   await b.js(`window.__tile=document.querySelector('.tile img');window.__added=0;new MutationObserver(l=>{for(const m of l)__added+=m.addedNodes.length}).observe(document.querySelector('#lib-grid'),{childList:true})`);
+  // First source refuses (429 or down): the second one must take over.
+  await b.cdp("Network.setBypassServiceWorker", { bypass: true }); await b.cdp("Network.setCacheDisabled", { cacheDisabled: true });
+  await b.cdp("Network.setBlockedURLs", { urls: ["*cdn.jsdelivr.net*"] }); await load();
+  await b.until(`document.querySelectorAll('.art[data-state="ready"]').length >= 3`, 20000);
+  ok("second picture source takes over", /raw\.githubusercontent/.test(await b.js(`document.querySelector('.tile img').currentSrc`)));
+  await b.cdp("Network.setBlockedURLs", { urls: [] }); await b.cdp("Network.setBypassServiceWorker", { bypass: false }); await b.cdp("Network.setCacheDisabled", { cacheDisabled: false }); await load(); await sleep(1500);
+  await b.js(`window.__tile=document.querySelector('.tile img');window.__added=0;new MutationObserver(l=>{for(const m of l)__added+=m.addedNodes.length}).observe(document.querySelector('#lib-grid'),{childList:true})`);
   await click("[data-tab=settings]"); await sleep(200); await click("[data-tab=library]"); await sleep(200);
   ok("changing tab keeps the pictures", await b.js(`__added === 0 && __tile.isConnected && __tile.naturalWidth > 0`));
   ok("reload starts on In library", (await b.js(`document.querySelector('#lib-collection').value`)) === "owned");

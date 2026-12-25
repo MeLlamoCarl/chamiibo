@@ -20,7 +20,7 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; background: var(--bg); overflow-y: scroll; }
+html { -webkit-text-size-adjust: 100%; touch-action: manipulation; /* no double-tap zoom */ background: var(--bg); overflow-y: scroll; }
 body {
   margin: 0; background: var(--bg); color: var(--ink);
   font: 15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
