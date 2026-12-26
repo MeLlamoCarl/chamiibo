@@ -75,9 +75,22 @@ self.addEventListener("fetch", (e) => {
   else if (url.origin === location.origin) e.respondWith(shell(e.request));
 });
 
+/* Safari keeps scripts and styles in memory across location.reload(), so an update ran new HTML with
+   old modules. Each version gets its own addresses: chamiibo-vN/js/..., made up here, not on the server. */
+const VERSIONED = /\/chamiibo-v\d+\/(js|css)\//;
 async function shell(request) {
   const cache = await caches.open(VERSION);
-  return (await cache.match(request.mode === "navigate" ? "./" : request, { ignoreSearch: true })) || fetch(request);
+  if (request.mode === "navigate") {
+    const page = await cache.match("./");
+    if (!page) return fetch(request);
+    const html = (await page.text()).replace(/(src|href)="(js|css)\//g, `$1="${VERSION}/$2/`);
+    return new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } });
+  }
+  if (!VERSIONED.test(request.url)) return (await cache.match(request, { ignoreSearch: true })) || fetch(request);
+  const url = request.url.replace(VERSIONED, "/$1/");
+  const saved = (await cache.match(url, { ignoreSearch: true })) || (await fetch(url));
+  // A new Response takes the requested address. The saved one would send its imports back to js/.
+  return new Response(saved.body, { status: saved.status, headers: saved.headers });
 }
 
 /* Asked with CORS on purpose: without it the answer is opaque and cannot be checked or saved. */

@@ -122,6 +122,7 @@ try {
   await click("#select-btn"); ok("select all works right after opening", (await text("#select-all")) === "Select all (4)"); await click("#select-cancel");
   ok("reload starts on In library", (await b.js(`document.querySelector('#lib-collection').value`)) === "owned");
   srv.close(); await b.cdp("Page.reload"); await sleep(2000);
+  ok("each version has its own module addresses", await b.js(`performance.getEntriesByType('resource').filter(e=>/\\/(js|css)\\//.test(e.name)).every(e=>e.name.includes('/'+CHAMIIBO_VERSION+'/'))`));
   ok("works offline", /4 in your library/.test(await text("#lib-status")));
   ok("pictures work offline", (await b.js(`document.querySelectorAll('.art[data-state="ready"]').length`)) >= 3);
   ok("no JS errors", b.errors.length === 0); if (b.errors.length) console.log(b.errors);
