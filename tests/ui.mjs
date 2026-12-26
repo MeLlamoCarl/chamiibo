@@ -117,6 +117,9 @@ try {
   await b.js(`window.__tile=document.querySelector('.tile img');window.__added=0;new MutationObserver(l=>{for(const m of l)__added+=m.addedNodes.length}).observe(document.querySelector('#lib-grid'),{childList:true})`);
   await click("[data-tab=settings]"); await sleep(200); await click("[data-tab=library]"); await sleep(200);
   ok("changing tab keeps the pictures", await b.js(`__added === 0 && __tile.isConnected && __tile.naturalWidth > 0`));
+  await b.js(`(()=>{const e=document.querySelector('#lib-search');e.focus();e.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))})()`);
+  ok("Enter closes the keyboard", await b.js(`document.activeElement.id !== 'lib-search'`));
+  await click("#select-btn"); ok("select all works right after opening", (await text("#select-all")) === "Select all (4)"); await click("#select-cancel");
   ok("reload starts on In library", (await b.js(`document.querySelector('#lib-collection').value`)) === "owned");
   srv.close(); await b.cdp("Page.reload"); await sleep(2000);
   ok("works offline", /4 in your library/.test(await text("#lib-status")));

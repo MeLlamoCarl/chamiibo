@@ -136,6 +136,7 @@ export default {
     grid = createGrid($("#lib-grid"), { key: (e) => e.model, create: createTile, update: updateTile });
     const filter = () => render({ reset: true });
     $("#lib-search").addEventListener("input", debounce(filter, 120));
+    $("#lib-search").addEventListener("keydown", (e) => { if (e.key === "Enter") e.target.blur(); }); // hides the on-screen keyboard
     [...FILTERS, "#lib-sort"].forEach((s) => $(s).addEventListener("change", filter));
     $("#lib-filter-btn").addEventListener("click", (e) => {
       const drawer = $("#lib-filters");
@@ -151,6 +152,6 @@ export default {
     on("library", refresh);
     on("catalog", refresh);
     on("catalog-error", () => { if (!catalog.loaded()) $("#lib-status").textContent = "Catalog unavailable offline. Your library still works."; });
-    refresh();
+    on("ready", refresh);
   },
 };

@@ -20,7 +20,7 @@ const overlay = `
       <div id="sh-steps" class="steps" hidden>
         <p>In Chameleon Ultra GUI tap <b>Run</b>, then <b>OK</b>.</p>
         <a class="btn wide open-app">Open the app again</a>
-        <details><summary>Did not work?</summary><p class="small">Links need the newest app and plugin 0.8.1. The code is also copied: Plugins → <b>Chamiibo Ultra</b> → <b>Load amiibo into a slot</b> or <b>Write amiibo to a blank card</b> → <b>Paste from the Chamiibo web app</b>.</p></details>
+        <details><summary>Did not work?</summary><p class="small">Close any message left open in the app (like <b>Plugin finished</b>) and open it again. Links need the newest app and plugin 0.8.1. The code is also copied: Plugins → <b>Chamiibo Ultra</b> → <b>Load amiibo into a slot</b> or <b>Write amiibo to a blank card</b> → <b>Paste from the Chamiibo web app</b>.</p></details>
       </div>
       <div id="sh-dumps" class="dumps" hidden>
         <div class="dumps-head"><b>Dumps of this amiibo</b><button id="sh-keep" class="btn" type="button">Keep only this one</button></div>

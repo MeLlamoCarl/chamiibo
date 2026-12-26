@@ -14,6 +14,7 @@ export function mount(features) {
   $("#overlays").innerHTML = html("overlay");
   $("#tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) showTab(b.dataset.tab); });
   for (const f of features) f.init?.();
+  emit("ready"); // every feature is listening now: first render
 }
 
 const scroll = {}; // each tab keeps its place

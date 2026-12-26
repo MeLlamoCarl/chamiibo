@@ -19,7 +19,7 @@ const overlay = `
       <ol id="sent-list" class="sent-list"></ol>
       <div class="steps"><ol><li>In Chameleon Ultra GUI tap <b>Run</b>, then <b>OK</b></li><li>Tap your Switch: the next one loads by itself</li><li>Press a button on the Chameleon to pause and pick any. Closed it? Run the plugin and choose <b>Resume</b></li></ol>
         <a class="btn wide open-app">Open the app again</a>
-        <details><summary>Did not work?</summary><p class="small">Links need the newest app and plugin 0.8.1. The code is also copied: Plugins → <b>Chamiibo Ultra</b> → <b>Use several amiibo in turn</b>, and paste.</p></details></div>
+        <details><summary>Did not work?</summary><p class="small">Close any message left open in the app (like <b>Plugin finished</b>) and open it again. Links need the newest app and plugin 0.8.1. The code is also copied: Plugins → <b>Chamiibo Ultra</b> → <b>Use several amiibo in turn</b>, and paste.</p></details></div>
       <button class="btn primary wide" value="close">Done</button>
     </form>
   </dialog>`;
