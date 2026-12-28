@@ -1,6 +1,6 @@
 {
-  "name": "Chamiibo",
-  "short_name": "Chamiibo",
+  "name": "Chamiibo Web",
+  "short_name": "Chamiibo Web",
   "description": "Your amiibo library for the Chameleon Ultra",
   "start_url": "./",
   "scope": "./",

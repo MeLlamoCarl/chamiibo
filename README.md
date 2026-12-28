@@ -1,9 +1,15 @@
-# Chamiibo
+# Chamiibo Web
 
-A small web app to keep your amiibo backups on your phone and send them to a
-[Chameleon Ultra](https://github.com/RfidResearchGroup/ChameleonUltra).
+**The web app of the Chamiibo family.** It runs in the browser and keeps your amiibo backups on your phone, ready to
+send to a [Chameleon Ultra](https://github.com/RfidResearchGroup/ChameleonUltra).
 
 **Open it:** https://mellamocarl.github.io/chamiibo/ (add it to your Home Screen).
+
+| Project | What it is | Needs |
+| --- | --- | --- |
+| **Chamiibo Web** (this repository) | Web app: your amiibo library in the browser | A browser |
+| **Chamiibo Ultra** | Plugin that connects Chamiibo Web to the Chameleon. Installed from this repository | Chameleon Ultra GUI |
+| **Chamiibo** | Native app that talks to the Chameleon by itself, without the web app or the plugin. In development, not released yet | - |
 
 **Library**
 
