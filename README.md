@@ -16,8 +16,8 @@ A small web app to keep your amiibo backups on your phone and send them to a
 
 **With a Chameleon Ultra**, through the **Chamiibo Ultra** plugin for
 [Chameleon Ultra GUI](https://github.com/GameTec-live/ChameleonUltraGUI). The web app opens
-the plugin with a link (app newer than 1.4.770, plugin 0.8.1); on older versions, and to bring
-identified amiibo back, you copy and paste a code.
+the plugin with a link (app 1.4.771 or newer from the App Store, plugin 0.8.1 or newer). On older
+versions, and to bring identified amiibo back, you copy and paste a code.
 
 - **Send to Chameleon:** load an amiibo into an emulator slot or write it to a blank NTAG215 card.
 - **Select** up to 50 amiibo and use them in turn. The next one loads by itself after your console
@@ -36,7 +36,7 @@ and this repository contains neither. Export a backup from Settings now and then
 
 ## Development
 
-Plain HTML/CSS/JS, no build step.
+Plain ES modules, no build step.
 
 ```bash
 python3 -m http.server 8765        # then open http://localhost:8765
@@ -44,11 +44,7 @@ node tests/core.test.mjs <dir>     # needs your own dumps and key_retail.bin in 
 node tests/ui.mjs <dir>            # end to end in headless Chrome (macOS)
 ```
 
-Not affiliated with Nintendo. Use only with amiibo you own.
-
 ### Structure
-
-Plain ES modules, no build step.
 
 | Folder | What it holds |
 | --- | --- |
@@ -61,3 +57,8 @@ Plain ES modules, no build step.
 
 To add a feature, create a file in `js/features` and add it to `index.js`, `index.html` and `sw.js`.
 The version is in `js/version.js`.
+Every deploy needs a new one: the app runs from its saved copy until the version changes.
+
+## Notice
+
+Not affiliated with Nintendo. Use only with amiibo you own.
