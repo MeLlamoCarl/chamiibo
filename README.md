@@ -3,7 +3,7 @@
 **The web app of the Chamiibo family.** It runs in the browser and keeps your amiibo backups on your phone, ready to
 send to a [Chameleon Ultra](https://github.com/RfidResearchGroup/ChameleonUltra).
 
-**Open it:** https://mellamocarl.github.io/chamiibo/ (add it to your Home Screen).
+**Open it:** https://mellamocarl.github.io/chamiibo-web/ (add it to your Home Screen).
 
 | Project | What it is | Needs |
 | --- | --- | --- |
@@ -33,7 +33,7 @@ versions, and to bring identified amiibo back, you copy and paste a code.
 ## Install the plugin
 
 Chameleon Ultra GUI → **Plugins → Marketplace** → settings → add
-`https://github.com/MeLlamoCarl/chamiibo`, then install **Chamiibo Ultra**.
+`https://github.com/MeLlamoCarl/chamiibo-web`, then install **Chamiibo Ultra**.
 
 ## Privacy
 

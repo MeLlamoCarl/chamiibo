@@ -49,7 +49,7 @@ const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
     if (C.parseAny(C.payload("a", items[0].dump)).length !== 1) throw Error("single");
   });
   await t("plugin link: exact text back, size limit", () => {
-    const repo = "https://github.com/MeLlamoCarl/chamiibo", dump = rd("King Dedede_fixed.bin");
+    const repo = "https://github.com/MeLlamoCarl/chamiibo-web", dump = rd("King Dedede_fixed.bin");
     const code = C.batchPayload(Array.from({ length: 50 }, (_, i) => ({ name: `Pokémon & Co + ${i}`, dump })));
     const u = new URL(C.pluginLink(code, repo));
     if (u.host !== "plugin" || u.pathname !== "/run" || u.searchParams.get("input") !== code || u.searchParams.get("repo") !== repo) throw Error(u.href.slice(0, 200));
